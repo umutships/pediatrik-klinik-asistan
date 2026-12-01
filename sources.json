@@ -1,0 +1,323 @@
+{
+  "schema_version": 1,
+  "documents": [
+    {
+      "id": "ACAD-01",
+      "filename": "Can large language models assist with pediatric dosing_accuracy_.pdf",
+      "category": "academic",
+      "title": "Can large language models assist with pediatric dosing accuracy?",
+      "original_source_url": "https://doi.org/10.1038/s41390-025-03980-8",
+      "download_url": null,
+      "pmcid": "PMC12602315",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "NCBI PMC Open Access archive; redistribution follows the article-specific license; verify license metadata before repackaging.",
+      "allowed_hosts": [
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "publisher": "Springer Nature",
+      "doi": "10.1038/s41390-025-03980-8",
+      "current_local_path": "pediatrik_rag/Can large language models assist with pediatric dosing_accuracy_.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "ACAD-02",
+      "filename": "Comparative evaluation of artificial intelligence systems_ accuracy in_providing medical drug dosages_ A methodological study.pdf",
+      "category": "academic",
+      "title": "Comparative evaluation of artificial intelligence systems' accuracy in providing medical drug dosages: A methodological study",
+      "original_source_url": "https://doi.org/10.5662/wjm.v14.i4.92802",
+      "download_url": "https://www.f6publishing.com/forms/main/DownLoadFile.aspx?FilePath=87E93F20846F2CB7609AE1E7C01014C34F91C8C5A8B268AC65132FE22141697C037B986870C63F6C4590002B7FF60EA1A2E91C1CD15E8399&Type=Digital&TypeId=22&id=10.5662%2Fwjm.v14.i4.92802",
+      "pmcid": null,
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "permissioned_local_download",
+      "permission_note": "Official publisher PDF link; article marked Open Access, but publisher states license terms apply. Download for local use; do not redistribute PDF without confirming article license.",
+      "allowed_hosts": [
+        "www.f6publishing.com"
+      ],
+      "publisher": "World Journal of Methodology / Baishideng",
+      "doi": "10.5662/wjm.v14.i4.92802",
+      "current_local_path": "pediatrik_rag/Comparative evaluation of artificial intelligence systems_ accuracy in_providing medical drug dosages_ A methodological study.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "ACAD-03",
+      "filename": "Factors contributing to medication errors made when_using computerized order entry in pediatrics_ a systematic_review.pdf",
+      "category": "academic",
+      "title": "Factors contributing to medication errors made when using computerized order entry in pediatrics: a systematic review",
+      "original_source_url": "https://doi.org/10.1093/jamia/ocx124",
+      "download_url": null,
+      "pmcid": "PMC7646858",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "NCBI PMC Open Access archive; redistribution follows the article-specific license; verify license metadata before repackaging.",
+      "allowed_hosts": [
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "publisher": "Oxford University Press",
+      "doi": "10.1093/jamia/ocx124",
+      "current_local_path": "pediatrik_rag/Factors contributing to medication errors made when_using computerized order entry in pediatrics_ a systematic_review.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "ACAD-04",
+      "filename": "Improving large language model applications in_biomedicine with retrieval-augmented generation_ a_systematic review, meta-analysis, and clinical_development guidelines.pdf",
+      "category": "academic",
+      "title": "Improving large language model applications in biomedicine with retrieval-augmented generation: a systematic review, meta-analysis, and clinical development guidelines",
+      "original_source_url": "https://doi.org/10.1093/jamia/ocaf008",
+      "download_url": null,
+      "pmcid": "PMC12005634",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "permissioned_local_download",
+      "permission_note": "Oxford University Press / PMC record shows CC BY-NC 4.0; local download only, do not redistribute PDF.",
+      "allowed_hosts": [
+        "academic.oup.com"
+      ],
+      "publisher": "Oxford University Press",
+      "doi": "10.1093/jamia/ocaf008",
+      "current_local_path": "pediatrik_rag/Improving large language model applications in_biomedicine with retrieval-augmented generation_ a_systematic review, meta-analysis, and clinical_development guidelines.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "ACAD-05",
+      "filename": "Mitigating hallucinations in healthcare_AI_ a systematic review of evidence-based_strategies.pdf",
+      "category": "academic",
+      "title": "Mitigating hallucinations in healthcare AI: a systematic review of evidence-based strategies",
+      "original_source_url": "https://doi.org/10.1186/s12913-026-14851-1",
+      "download_url": "https://bmchealthservres.biomedcentral.com/counter/pdf/10.1186/s12913-026-14851-1.pdf",
+      "pmcid": null,
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "BioMed Central article is open access; retrieve via publisher DOI PDF endpoint.",
+      "allowed_hosts": [
+        "bmchealthservres.biomedcentral.com"
+      ],
+      "publisher": "BioMed Central / Springer Nature",
+      "doi": "10.1186/s12913-026-14851-1",
+      "current_local_path": "pediatrik_rag/Mitigating hallucinations in healthcare_AI_ a systematic review of evidence-based_strategies.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "ACAD-06",
+      "filename": "Prompt Engineering of Large Language Models_for Medication Dose Calculation.pdf",
+      "category": "academic",
+      "title": "Prompt Engineering of Large Language Models for Medication Dose Calculation",
+      "original_source_url": "https://doi.org/10.1002/cpt.70421",
+      "download_url": null,
+      "pmcid": "PMC13454412",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "NCBI PMC Open Access archive; redistribution follows the article-specific license; verify license metadata before repackaging.",
+      "allowed_hosts": [
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "publisher": "Wiley",
+      "doi": "10.1002/cpt.70421",
+      "current_local_path": "pediatrik_rag/Prompt Engineering of Large Language Models_for Medication Dose Calculation.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "ACAD-07",
+      "filename": "Retrieval augmented generation for large_language models in healthcare_ A_systematic review.pdf",
+      "category": "academic",
+      "title": "Retrieval augmented generation for large language models in healthcare: A systematic review",
+      "original_source_url": "https://doi.org/10.1371/journal.pdig.0000877",
+      "download_url": "https://journals.plos.org/digitalhealth/article/file?id=10.1371%2Fjournal.pdig.0000877&type=printable",
+      "pmcid": null,
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "PLOS article page confirms Creative Commons Attribution License (CC BY); credit the authors and source, and link to the license when redistributing.",
+      "license": "Creative Commons Attribution License (CC BY)",
+      "attribution": "Amugongo LM, Mascheroni P, Brooks S, Doering S, Seidel J (2025). Retrieval augmented generation for large language models in healthcare: A systematic review. PLOS Digital Health 4(6): e0000877. https://doi.org/10.1371/journal.pdig.0000877",
+      "automatic_download": true,
+      "allowed_hosts": [
+        "journals.plos.org"
+      ],
+      "publisher": "PLOS",
+      "doi": "10.1371/journal.pdig.0000877",
+      "current_local_path": "pediatrik_rag/Retrieval augmented generation for large_language models in healthcare_ A_systematic review.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "ACAD-08",
+      "filename": "Retrieval-augmented generation in medicine_ A_scoping review of technical implementations,_clinical applications, and ethical considerations.pdf",
+      "category": "academic",
+      "title": "Retrieval-augmented generation in medicine: A scoping review of technical implementations, clinical applications, and ethical considerations",
+      "original_source_url": "https://doi.org/10.1016/j.xcrm.2026.102927",
+      "download_url": "https://www.sciencedirect.com/science/article/pii/S2666379126003447/pdfft?isDTMRedir=true&download=true",
+      "pmcid": null,
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "permissioned_local_download",
+      "permission_note": "Cell Reports Medicine article is CC BY-NC-ND 4.0; local access only, do not redistribute or adapt.",
+      "allowed_hosts": [
+        "www.sciencedirect.com"
+      ],
+      "publisher": "Cell Press / Elsevier",
+      "doi": "10.1016/j.xcrm.2026.102927",
+      "current_local_path": "pediatrik_rag/Retrieval-augmented generation in medicine_ A_scoping review of technical implementations,_clinical applications, and ethical considerations.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "ACAD-09",
+      "filename": "Unlocking the potential of advanced large language models in medication_review and reconciliation_ A proof-of-concept investigation.pdf",
+      "category": "academic",
+      "title": "Unlocking the potential of advanced large language models in medication review and reconciliation: A proof-of-concept investigation",
+      "original_source_url": "https://doi.org/10.1016/j.rcsop.2024.100492",
+      "download_url": null,
+      "pmcid": "PMC11385755",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "NCBI PMC Open Access archive; redistribution follows the article-specific license; verify license metadata before repackaging.",
+      "allowed_hosts": [
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "publisher": "Elsevier",
+      "doi": "10.1016/j.rcsop.2024.100492",
+      "current_local_path": "pediatrik_rag/Unlocking the potential of advanced large language models in medication_review and reconciliation_ A proof-of-concept investigation.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "CLIN-01",
+      "filename": "clinical_dosing/amoxicillin/01_amoxicillin_pediatric_CAP.pdf",
+      "category": "clinical",
+      "title": "Childhood community-acquired pneumonia",
+      "original_source_url": "https://doi.org/10.1007/s00431-023-05366-6",
+      "download_url": null,
+      "pmcid": "PMC10950989",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "NCBI PMC Open Access archive; redistribution follows the article-specific license; verify license metadata before repackaging.",
+      "allowed_hosts": [
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "publisher": "MDPI",
+      "doi": "10.1007/s00431-023-05366-6",
+      "current_local_path": "pediatrik_rag/clinical_dosing/amoxicillin/01_amoxicillin_pediatric_CAP.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "CLIN-02",
+      "filename": "clinical_dosing/amoxicillin/02_amoxicillin_otitis_media.pdf",
+      "category": "clinical",
+      "title": "Korean Clinical Practice Guidelines: Otitis Media in Children",
+      "original_source_url": "https://doi.org/10.3346/jkms.2012.27.8.835",
+      "download_url": null,
+      "pmcid": "PMC3410229",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "NCBI PMC Open Access archive; redistribution follows the article-specific license; verify license metadata before repackaging.",
+      "allowed_hosts": [
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "publisher": "Springer Nature",
+      "doi": "10.3346/jkms.2012.27.8.835",
+      "current_local_path": "pediatrik_rag/clinical_dosing/amoxicillin/02_amoxicillin_otitis_media.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "CLIN-03",
+      "filename": "clinical_dosing/ibuprofen/01_ibuprofen_children_evidence_review.pdf",
+      "category": "clinical",
+      "title": "Working Towards an Appropriate Use of Ibuprofen in Children: An Evidence-Based Appraisal",
+      "original_source_url": "https://doi.org/10.1007/s40265-017-0751-z",
+      "download_url": null,
+      "pmcid": "PMC5529476",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "NCBI PMC Open Access archive; redistribution follows the article-specific license; verify license metadata before repackaging.",
+      "allowed_hosts": [
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "publisher": "Springer Nature",
+      "doi": "10.1007/s40265-017-0751-z",
+      "current_local_path": "pediatrik_rag/clinical_dosing/ibuprofen/01_ibuprofen_children_evidence_review.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "CLIN-04",
+      "filename": "clinical_dosing/ibuprofen/02_pediatric_pain_ibuprofen.pdf",
+      "category": "clinical",
+      "title": "Pain Evaluation and Treatment in Children: A Practical Approach",
+      "original_source_url": "https://doi.org/10.3390/children10071212",
+      "download_url": null,
+      "pmcid": "PMC10378137",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "NCBI PMC Open Access archive; redistribution follows the article-specific license; verify license metadata before repackaging.",
+      "allowed_hosts": [
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "publisher": "MDPI",
+      "doi": "10.3390/children10071212",
+      "current_local_path": "pediatrik_rag/clinical_dosing/ibuprofen/02_pediatric_pain_ibuprofen.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "CLIN-05",
+      "filename": "clinical_dosing/paracetamol/01_pediatric_pain_paracetamol.pdf",
+      "category": "clinical",
+      "title": "Pain Management in Children Admitted to the Emergency Room: A Narrative Review",
+      "original_source_url": "https://doi.org/10.3390/ph16081178",
+      "download_url": null,
+      "pmcid": "PMC10459115",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "NCBI PMC Open Access archive; redistribution follows the article-specific license; verify license metadata before repackaging.",
+      "allowed_hosts": [
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "publisher": "Springer Nature",
+      "doi": "10.3390/ph16081178",
+      "current_local_path": "pediatrik_rag/clinical_dosing/paracetamol/01_pediatric_pain_paracetamol.pdf",
+      "expected_file_format": "application/pdf"
+    },
+    {
+      "id": "CLIN-06",
+      "filename": "clinical_dosing/paracetamol/02_paracetamol_pediatric_review.pdf",
+      "category": "clinical",
+      "title": "Recent Advances in Pediatric Use of Oral Paracetamol in Fever and Pain Management",
+      "original_source_url": "https://doi.org/10.1007/s40122-015-0040-z",
+      "download_url": null,
+      "pmcid": "PMC4676765",
+      "expected_format": "PDF",
+      "sha256": null,
+      "minimum_size_bytes": 10000,
+      "redistribution": "open_access",
+      "permission_note": "NCBI PMC Open Access archive; redistribution follows the article-specific license; verify license metadata before repackaging.",
+      "allowed_hosts": [
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "publisher": "Korean Association of Otorhinolaryngology-Head and Neck Surgery",
+      "doi": "10.1007/s40122-015-0040-z",
+      "current_local_path": "pediatrik_rag/clinical_dosing/paracetamol/02_paracetamol_pediatric_review.pdf",
+      "expected_file_format": "application/pdf"
+    }
+  ]
+}

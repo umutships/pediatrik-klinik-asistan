@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.backup
+*~
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+
+# Generated files
+*.pyc
+
+# Downloaded source documents and generated retrieval artifacts
+pediatrik_rag/**/*.pdf
+pediatrik_rag/*.pdf
+pediatrik_rag/**/.source-cache/
+pediatrik_rag/**/*.faiss
+pediatrik_rag/**/*.npy
+pediatrik_rag/**/*.npz
+pediatrik_rag/.cache/
+pediatrik_rag/**/.cache/
+pediatrik_rag/**/cache/
+pediatrik_rag/**/embeddings/
+pediatrik_rag/**/*.index
+pediatrik_rag/**/*.pkl
+pediatrik_rag/**/*.pickle
+pediatrik_rag/**/*.pt
+pediatrik_rag/**/*.bin

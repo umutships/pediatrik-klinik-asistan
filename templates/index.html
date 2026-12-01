@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#f3f6fa">
+	<title>Pediatrik Klinik Asistan</title>
+	<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+	<main class="app-shell">
+		<header class="app-header">
+			<p class="eyebrow">Akademik araştırma prototipi</p>
+			<h1>Pediatrik Klinik Asistan</h1>
+			<p class="subtitle">Seçilmiş klinik kaynaklar ve kural tabanlı kontrollerle pediatrik doz araştırması.</p>
+		</header>
+
+		<nav class="tabs" role="tablist" aria-label="Asistan bölümleri">
+			<button id="calculator-tab" class="tab-button" type="button" role="tab" aria-selected="true" aria-controls="calculator-section">Doz hesaplama</button>
+			<button id="chat-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="chat-section">Sohbet ve soru</button>
+		</nav>
+
+		<section id="calculator-section" class="panel" role="tabpanel" aria-labelledby="calculator-tab">
+			<h2 class="panel-heading">Doz hesaplama</h2>
+			<p class="panel-intro">Yaş, kilo ve ilaç bilgisi girin. Ürün veya kaynak sınırları uzlaştırılamazsa doz sonucu gösterilmez.</p>
+			<div class="form-grid">
+				<div class="form-group">
+					<label for="yas">Yaş (yıl)</label>
+					<input type="number" id="yas" min="0" max="17.9" step="0.1" inputmode="decimal" placeholder="Örn. 4.5">
+					<span class="field-help">18 yaş altı; ay cinsinden karşılığı sonuçta gösterilir.</span>
+				</div>
+				<div class="form-group">
+					<label for="kilo">Kilo (kg)</label>
+					<input type="number" id="kilo" min="1.5" max="150" step="0.1" inputmode="decimal" placeholder="Örn. 18.5">
+				</div>
+				<div class="form-group">
+					<label for="ilac">İlaç</label>
+					<select id="ilac" autocomplete="off">
+						<option value="">İlaç seçin</option>
+						<option value="paracetamol">Parasetamol</option>
+						<option value="ibuprofen">İbuprofen</option>
+						<option value="amoxicillin">Amoksisilin</option>
+					</select>
+					<span class="field-help">Yalnızca listelenen ilaçlar desteklenir.</span>
+				</div>
+				<div class="form-group" id="indication-group" hidden>
+					<label for="endikasyon">Amoksisilin endikasyonu</label>
+					<select id="endikasyon">
+						<option value="">Endikasyon seçin</option>
+						<option value="cap">Pnömoni (CAP)</option>
+						<option value="aom">Akut Otitis Media (AOM)</option>
+					</select>
+					<span class="field-help">Amoksisilin hesabı için desteklenen endikasyonlardan birini seçin.</span>
+				</div>
+			</div>
+			<button id="calculate-button" class="primary-button" type="button">Güvenlik kontrolleriyle hesapla</button>
+			<section id="dose-output" class="result-region" aria-live="polite" hidden></section>
+			<section id="dose-sources" class="sources-panel" aria-label="Doz kaynakları" hidden></section>
+		</section>
+
+		<section id="chat-section" class="panel" role="tabpanel" aria-labelledby="chat-tab" hidden>
+			<h2 class="panel-heading">Sohbet ve soru</h2>
+			<p class="panel-intro">Araştırma, doz veya ilaç güvenliği hakkında serbest metinle soru sorun.</p>
+			<div class="form-group">
+				<label for="soru">Sorunuz</label>
+				<textarea id="soru" rows="6" placeholder="Örnek: Çocuğum yanlışlıkla ibuprofen içti.&#10;Örnek: Akut otitis mediada amoksisilin kaynakları nelerdir?"></textarea>
+			</div>
+			<button id="ask-button" class="primary-button" type="button">Soruyu gönder</button>
+			<section id="chat-output" class="result-region chat-card" aria-live="polite" hidden></section>
+			<section id="chat-sources" class="sources-panel" aria-label="Yanıt kaynakları" hidden></section>
+		</section>
+	</main>
+	<script src="/static/markdown.js" defer></script>
+	<script src="/static/script.js" defer></script>
+</body>
+</html>
