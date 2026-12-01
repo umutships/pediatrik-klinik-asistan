@@ -48,8 +48,9 @@ test("DOM çıktısı yalnız izinli düğümler üretir; ham işaretleme HTML o
 	assert.equal(nodes.some((node) => node.tag === "#text" && node.text.includes("<script>")), true);
 });
 
-test("arayüz yanıtı innerHTML ile yerleştirmiyor", () => {
+test("model/API yanıtı SafeMarkdown ile DOM'a çiziliyor ve innerHTML kullanmıyor", () => {
 	const fs = require("node:fs");
 	const source = fs.readFileSync("static/script.js", "utf8");
 	assert.equal(source.includes("innerHTML"), false);
+	assert.match(source, /function renderMarkdown\(target, text\) \{\s*SafeMarkdown\.renderMarkdown\(text \|\| "", target, document\);\s*\}/);
 });

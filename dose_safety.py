@@ -26,8 +26,8 @@ def validate_dose_request(data):
 	except (TypeError, ValueError):
 		return None, "Yaş ve kilo sayısal değer olmalıdır."
 
-	if not math.isfinite(age_years) or age_years < 0 or age_years >= 18:
-		return None, "Yaş 0 ile 18 yaş arasında olmalıdır; 18 yaş dahil değildir."
+	if not math.isfinite(age_years) or age_years <= 0 or age_years >= 18:
+		return None, "Yaş 0'dan büyük ve 18 yaşından küçük olmalıdır."
 	if not math.isfinite(weight_kg) or weight_kg < 1.5 or weight_kg > 150:
 		return None, "Kilo 1,5 ile 150 kg arasında olmalıdır."
 

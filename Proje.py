@@ -2,9 +2,9 @@
 #   pip install google-genai pypdf sentence-transformers boto3
 #
 # Çalıştırma:
-#   python pediatrik_rag.py          -> interaktif sohbet (birden fazla ilaç yazılabilir: her biri ayrı hesaplanır)
-#   python pediatrik_rag.py --test   -> RAG, hesaplayıcı, guardrail ve örnek testler (Gemini gerekir)
-#   python pediatrik_rag.py --eval   -> değerlendirme raporu: doz vakaları, aşırı doz yakalama,
+#   python Proje.py                 -> interaktif sohbet (birden fazla ilaç yazılabilir: her biri ayrı hesaplanır)
+#   python Proje.py --test          -> RAG, hesaplayıcı, guardrail ve örnek testler (Gemini gerekir)
+#   python Proje.py --eval          -> değerlendirme raporu: doz vakaları, aşırı doz yakalama,
 #                                       JSON doğrulama, TİTCK karşılaştırma, TR-EN embedding (Gemini GEREKMEZ)
 #
 # API anahtarı: GEMINI_API_KEY ortam değişkeni (yoksa terminalde sorulur)
@@ -1398,7 +1398,7 @@ print('✅ 3 ilacın yan etki kartları, PubMed/PMC kaynakları ve acil maruziye
 
 
 # ---------------------------------------------------------------
-# Test fonksiyonları (python pediatrik_rag.py --test)
+# Test fonksiyonları (python Proje.py --test)
 # ---------------------------------------------------------------
 def run_rag_sanity_check():
 	tests = [
@@ -1480,7 +1480,7 @@ def run_research_example():
 
 
 # ---------------------------------------------------------------
-# DEĞERLENDİRME  (python pediatrik_rag.py --eval  -> Gemini anahtarı gerekmez)
+# DEĞERLENDİRME  (python Proje.py --eval  -> Gemini anahtarı gerekmez)
 # Beklenen değerler, makalelerdeki mg/kg kurallarından ELLE hesaplanmıştır.
 # Not: referans değerler kodla aynı kural sayılarına dayanır; bağımsız klinik
 # doğrulama (hekim/eczacı) yerine geçmez, hesaplama hatalarını yakalar.

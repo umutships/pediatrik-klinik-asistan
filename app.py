@@ -1,9 +1,15 @@
+import os
+
 from flask import Flask, render_template, request, jsonify
 
 from Proje import academic_pediatric_agent, guard_api_response
 from dose_safety import validate_dose_request
 
 app = Flask(__name__)
+
+
+def debug_enabled():
+	return os.environ.get("FLASK_DEBUG", "").strip() == "1"
 
 
 @app.route("/")
@@ -15,7 +21,7 @@ def home():
 def hesapla():
 	data, error = validate_dose_request(request.get_json(silent=True))
 	if error:
-		return jsonify({"ok": False, "error": error}), 400
+		return jsonify({"error": error}), 400
 
 	yas = data["yas"]
 	kilo = data["kilo"]
@@ -49,7 +55,7 @@ def hesapla():
 def soru():
 	data = request.get_json(silent=True)
 	if not isinstance(data, dict) or not isinstance(data.get("soru"), str) or not data["soru"].strip():
-		return jsonify({"ok": False, "error": "Soru alanı boş olamaz."}), 400
+		return jsonify({"error": "Soru alanı boş olamaz."}), 400
 
 	cevap = academic_pediatric_agent(
 		data["soru"].strip(),
@@ -60,4 +66,4 @@ def soru():
 
 
 if __name__ == "__main__":
-	app.run(debug=True)
+	app.run(debug=debug_enabled())

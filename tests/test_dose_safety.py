@@ -135,6 +135,7 @@ class DoseSafetyTests(unittest.TestCase):
 		self.assertEqual(validate_dose_request({"yas": 4, "kilo": 18}), (None, "Eksik alan(lar): ilac"))
 		self.assertIsNone(validate_dose_request({"yas": 4, "kilo": 18, "ilac": "ibuprofen"})[1])
 		self.assertIsNotNone(validate_dose_request({"yas": 18, "kilo": 18, "ilac": "ibuprofen"})[1])
+		self.assertIsNotNone(validate_dose_request({"yas": 0, "kilo": 18, "ilac": "ibuprofen"})[1])
 
 	def test_amoxicillin_requires_supported_indication(self):
 		base = {"yas": 4, "kilo": 18, "ilac": "amoxicillin"}
