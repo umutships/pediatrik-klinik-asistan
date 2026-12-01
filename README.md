@@ -340,12 +340,12 @@ Kodun değerlendirme vakalarındaki beklenen değerler, kodda kullanılan aynı 
 - Flask geliştirme sunucusu `debug=True` ile çalışır; dağıtım/üretim yapılandırması tanımlı değildir.
 - Flask/Gemini canlı uçtan uca açılışı bu ortamda doğrulanmamıştır; `GEMINI_API_KEY` ayarlı değildi ve dış ağ erişimi yoktu.
 
-## Proje geliştiricileri
+## Projeye Katkı Sağlayanlar
 
-Proje iki öğrenci tarafından **%50 / %50 eşit katkıyla** tasarlanmış, geliştirilmiş ve uygulanmıştır.
+Pediatrik Klinik Asistan projesinin tasarım, geliştirme ve uygulama süreçlerinde görev alan proje ekibi:
 
-- **Umut** — @umutships ([GitHub](https://github.com/umutships)) — %50 katkı
-- **Yücesin Türkkuşu** — @yucesin ([GitHub](https://github.com/yucesin)) — %50 katkı
+- **Umut** — [@umutships](https://github.com/umutships)
+- **Yücesin Türkkuşu** — [@yucesin](https://github.com/yucesin)
 
 ## Akademik ve tıbbi sorumluluk uyarısı
 
