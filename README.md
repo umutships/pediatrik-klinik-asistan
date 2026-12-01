@@ -344,7 +344,7 @@ Kodun değerlendirme vakalarındaki beklenen değerler, kodda kullanılan aynı 
 
 Pediatrik Klinik Asistan projesinin tasarım, geliştirme ve uygulama süreçlerinde görev alan proje ekibi:
 
-- **Umut** — [@umutships](https://github.com/umutships)
+- **Umut Yavuz** — [@umutships](https://github.com/umutships)
 - **Yücesin Türkkuşu** — [@yucesin](https://github.com/yucesin)
 
 ## Akademik ve tıbbi sorumluluk uyarısı
