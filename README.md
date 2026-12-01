@@ -1,6 +1,6 @@
 # Pediatrik Klinik Asistan
 
-> Ders / dönem: **TODO — ders adı ve dönem bilgisi bekleniyor.**
+> Ders / dönem: **Python Programlama · Trakya Üniversitesi · Güz Dönemi 2026**
 
 **Pediatrik Klinik Asistan**, seçilmiş pediatrik ilaç kaynaklarını, bilgi getirimli üretim (retrieval-augmented generation, RAG) yaklaşımını ve deterministik Python doz kurallarını bir araya getiren akademik bir araştırma prototipidir. Flask tabanlı arayüzde doz hesaplama ve serbest metinle soru sorma akışları bulunur.
 
