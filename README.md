@@ -156,7 +156,7 @@ Gemini istemcisi olmadan kural ve kaynak-getirim değerlendirmesi için `python 
 - Arama NumPy cosine similarity kullanır; kapsamlı klinik bilgi erişim sistemi değildir.
 - Doz kuralları ve TİTCK özetleri elle kodlanmıştır; ürün farkları ve güncellik sorunları olabilir.
 - İlk çalıştırma PDF, embedding modeli ve Gemini erişimi için ağ bağlantısına bağlıdır.
-- Flask/Gemini canlı uçtan uca akışı burada doğrulanmamıştır; yerel testler canlı Gemini çağrısı yerine deterministik yanıt adaptörü kullanır.
+- Canlı Gemini akışı geliştirme ortamında elle denenmiştir; otomatik testler canlı çağrı yerine deterministik yanıt adaptörü kullanır. Gemini erişimi ve model kullanılabilirliği sağlayıcı hesabına bağlıdır.
 - Debug modu varsayılan olarak kapalıdır; yalnızca `FLASK_DEBUG=1` ayarıyla açılır. Üretim sunucusu/deployment yapılandırması bu projede tanımlı değildir.
 
 ## Projeye Katkı Sağlayanlar
