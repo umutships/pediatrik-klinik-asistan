@@ -8,6 +8,8 @@
 
 ## Hızlı başlangıç
 
+Gereksinim: Python 3.11+.
+
 1. Repository'yi alın:
 
    ```bash
@@ -21,13 +23,24 @@
    source .venv/bin/activate
    ```
 
+   Windows PowerShell:
+
+   ```powershell
+   .venv\Scripts\Activate.ps1
+   ```
+
 3. Bağımlılıkları kurun:
 
    ```bash
+   python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
    python -m pip install -r requirements.txt
    ```
 
+   **Kurulum boyutu ve süresi:** Linux temiz klonunda `.venv` 1.5 GB oldu. İnternet hızına göre kurulum birkaç dakika sürebilir; ilk çalıştırmada embedding modeli indirilir.
+
 4. `.env.example` dosyasını `.env` olarak kopyalayın ve `.env` içindeki `GEMINI_API_KEY` alanına kendi anahtarınızı yazın. Alternatif olarak Linux/macOS'ta `export GEMINI_API_KEY="..."`, Windows PowerShell'de `$env:GEMINI_API_KEY = "..."` kullanabilirsiniz.
+
+   Gemini API anahtarınızı Google AI Studio (aistudio.google.com) üzerinden alabilirsiniz.
 
    ```bash
    cp .env.example .env
@@ -116,7 +129,7 @@ Yaş 3 aydan küçük veya 18 yaş ve üzerindeyse otomatik doz hesabı engellen
 ├── static/
 ├── templates/
 ├── tests/
-└── pediatrik_rag/
+└── pediatrik_rag/ # ilk çalıştırmada oluşur/indirilir, Git dışında
     ├── *.pdf
     └── clinical_dosing/
         ├── amoxicillin/
@@ -125,6 +138,10 @@ Yaş 3 aydan küçük veya 18 yaş ve üzerindeyse otomatik doz hesabı engellen
 ```
 
 İndirilen PDF'ler, embedding önbellekleri ve geçici dosyalar Git dışında tutulur. Kaynakların lisans ve edinim bilgileri [Kaynaklar ve lisanslar](docs/kaynaklar-ve-lisanslar.md) belgesindedir. 15 yayının tam künyeleri [literatür envanterindedir](docs/literatur-kaynaklari.md).
+
+### Elle edinilmesi gereken kaynaklar
+
+Temiz klon denemesinde ACAD-02 (indirme zaman aşımı), ACAD-03 ve ACAD-06 (PMC arşivinde paket bulunamadı), ACAD-05 (izin listesi dışına yönlendirme) ve ACAD-08 (403) otomatik edinilemedi. Bu dosyalar eksikse değerlendirme kaynak denetiminde hata vererek durur. Edinim ve hedef yollar için [Kaynaklar ve lisanslar](docs/kaynaklar-ve-lisanslar.md) belgesine bakın.
 
 ## Kurulum ve çalıştırma
 
@@ -147,6 +164,8 @@ python -m unittest discover -s tests
 node --test tests/test_markdown.js
 ```
 
+Node.js yalnızca JavaScript testleri için gerekir ve isteğe bağlıdır.
+
 Gemini istemcisi olmadan kural ve kaynak-getirim değerlendirmesi için `python Proje.py --eval`; Gemini içeren örnek akışlar için `python Proje.py --test` kullanılabilir. Değerlendirme raporu varsayılan olarak `pediatrik_rag/degerlendirme_raporu.json` konumuna yazılır. Değerlendirme vakalarının beklenenleri kodda tanımlı kurallara dayanır; bağımsız klinik doğrulama değildir. Ortama özgü kayıtlar için [doğrulama günlüğüne](docs/dogrulama.md) bakın.
 
 ## Mevcut sınırlamalar
@@ -156,7 +175,7 @@ Gemini istemcisi olmadan kural ve kaynak-getirim değerlendirmesi için `python 
 - Arama NumPy cosine similarity kullanır; kapsamlı klinik bilgi erişim sistemi değildir.
 - Doz kuralları ve TİTCK özetleri elle kodlanmıştır; ürün farkları ve güncellik sorunları olabilir.
 - İlk çalıştırma PDF, embedding modeli ve Gemini erişimi için ağ bağlantısına bağlıdır.
-- Canlı Gemini akışı geliştirme ortamında elle denenmiştir; otomatik testler canlı çağrı yerine deterministik yanıt adaptörü kullanır. Gemini erişimi ve model kullanılabilirliği sağlayıcı hesabına bağlıdır.
+- Gemini ile canlı uçtan uca akış otomatik testlerde denenmez; testler deterministik yanıt adaptörü kullanır. Bu akış için kendi GEMINI_API_KEY değerinizle uygulamayı çalıştırın.
 - Debug modu varsayılan olarak kapalıdır; yalnızca `FLASK_DEBUG=1` ayarıyla açılır. Üretim sunucusu/deployment yapılandırması bu projede tanımlı değildir.
 
 ## Projeye Katkı Sağlayanlar
