@@ -1,8 +1,13 @@
 import os
+import sys
 
 from flask import Flask, render_template, request, jsonify
 
-from Proje import academic_pediatric_agent, guard_api_response
+try:
+	from Proje import academic_pediatric_agent, guard_api_response
+except RuntimeError as exc:
+	print(str(exc), file=sys.stderr)
+	raise SystemExit(1) from None
 from dose_safety import validate_dose_request
 
 app = Flask(__name__)

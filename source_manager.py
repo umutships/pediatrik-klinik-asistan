@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -19,11 +20,15 @@ except ImportError:  # Lets diagnostics and acquisition helpers load before depe
 	PdfReader = None
 from botocore import UNSIGNED
 from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
 
 ROOT = Path(__file__).resolve().parent
 MANIFEST = ROOT / "sources.json"
 PROJECT_DIR = ROOT / "pediatrik_rag"
 PMC_BUCKET = "pmc-oa-opendata"
+DOWNLOAD_ATTEMPTS = 3
+DOWNLOAD_TIMEOUT = (5, 20)
+DOWNLOAD_BACKOFF_SECONDS = 1
 
 
 def load_sources():
@@ -100,7 +105,12 @@ def _issue(source: dict, reason: str) -> str:
 
 def _download_pmc(source: dict, destination: Path) -> bool:
 	"""Fetch the exact PMCID entry from NCBI's public OA archive, if present."""
-	client = boto3.client("s3", config=Config(signature_version=UNSIGNED))
+	client = boto3.client("s3", config=Config(
+		signature_version=UNSIGNED,
+		connect_timeout=DOWNLOAD_TIMEOUT[0],
+		read_timeout=DOWNLOAD_TIMEOUT[1],
+		retries={"total_max_attempts": 1, "mode": "standard"},
+	))
 	pmcid = source["pmcid"]
 	response = client.list_objects_v2(Bucket=PMC_BUCKET, Prefix=f"{pmcid}.", Delimiter="/")
 	prefixes = [item["Prefix"] for item in response.get("CommonPrefixes", [])]
@@ -146,7 +156,7 @@ def _download_official_url(source: dict, destination: Path) -> bool:
 	allowed = set(source.get("allowed_hosts", []))
 	if urlparse(url).hostname not in allowed:
 		raise ValueError(f"Non-allow-listed source host: {urlparse(url).hostname}")
-	with requests.get(url, stream=True, timeout=(10, 60), allow_redirects=True) as response:
+	with requests.get(url, stream=True, timeout=DOWNLOAD_TIMEOUT, allow_redirects=True) as response:
 		response.raise_for_status()
 		if response.url and urlparse(response.url).hostname not in allowed:
 			raise ValueError(f"Redirect left the source's official allow-list: {response.url}")
@@ -166,8 +176,43 @@ def _download_official_url(source: dict, destination: Path) -> bool:
 			tmp.unlink(missing_ok=True)
 
 
+def _is_retryable_download_error(exc: Exception) -> bool:
+	if isinstance(exc, (
+		requests.Timeout,
+		requests.ConnectionError,
+		requests.exceptions.ChunkedEncodingError,
+	)):
+		return True
+	if isinstance(exc, ClientError):
+		status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+		return status == 429 or (status is not None and status >= 500)
+	if isinstance(exc, BotoCoreError):
+		return True
+	response = getattr(exc, "response", None)
+	status = getattr(response, "status_code", None)
+	return status == 429 or (status is not None and status >= 500)
+
+
+def _download_with_retry(source: dict, destination: Path) -> None:
+	last_error = None
+	for attempt in range(DOWNLOAD_ATTEMPTS):
+		try:
+			if source.get("pmcid"):
+				_download_pmc(source, destination)
+			else:
+				_download_official_url(source, destination)
+			return
+		except Exception as exc:
+			last_error = exc
+			if attempt + 1 >= DOWNLOAD_ATTEMPTS or not _is_retryable_download_error(exc):
+				raise
+			time.sleep(DOWNLOAD_BACKOFF_SECONDS * (2 ** attempt))
+	if last_error:
+		raise last_error
+
+
 def ensure_documents(raise_on_missing: bool = True) -> list[str]:
-	"""Verify cached PDFs and download missing licensed sources. Return diagnostics."""
+	"""Require clinical PDFs; warn and continue when optional academic sources fail."""
 	issues = []
 	for source in load_sources():
 		destination = PROJECT_DIR / source["filename"]
@@ -185,13 +230,16 @@ def ensure_documents(raise_on_missing: bool = True) -> list[str]:
 			issues.append(_issue(source, f"automatic download is disabled because reuse permission is unclear ({source['permission_note']})"))
 			continue
 		try:
-			if source.get("pmcid"):
-				_download_pmc(source, destination)
-			else:
-				_download_official_url(source, destination)
+			_download_with_retry(source, destination)
 		except Exception as exc:
 			issues.append(_issue(source, f"{type(exc).__name__}: {exc}"))
-	if issues and raise_on_missing:
-		detail = "\n".join(f" - {item}" for item in issues)
-		raise RuntimeError("Required source PDFs are unavailable; no substitute was used:\n" + detail)
+	if raise_on_missing:
+		academic_issues = [item for item in issues if item.split(" — ", 1)[0].startswith("ACAD-")]
+		clinical_issues = [item for item in issues if not item.split(" — ", 1)[0].startswith("ACAD-")]
+		if academic_issues:
+			print("⚠️ Bazı araştırma kaynakları yüklenemedi; eldekilerle devam ediliyor:\n" +
+				"\n".join(f" - {item}" for item in academic_issues))
+		if clinical_issues:
+			detail = "\n".join(f" - {item}" for item in clinical_issues)
+			raise RuntimeError("Required clinical source PDFs are unavailable; no substitute was used:\n" + detail)
 	return issues

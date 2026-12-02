@@ -140,8 +140,12 @@ CLINICAL_ARTICLES = [
 ]
 
 
-# Kaynakları edin ve tüm PDF imzalarını/varsa checksum değerlerini doğrula.
-ensure_documents()
+# Klinik kaynakları edin; eksik araştırma kaynakları tek uyarıyla raporlanır.
+SOURCE_ISSUES = ensure_documents()
+ACADEMIC_SOURCE_ISSUES = [
+	issue for issue in SOURCE_ISSUES
+	if issue.split(' — ', 1)[0].startswith('ACAD-')
+]
 
 # ---------------------------------------------------------------
 # Kaynak envanteri kontrolü
@@ -159,8 +163,6 @@ print('\nKlinik doz makaleleri:', len(clinical_pdfs))
 for p in clinical_pdfs:
 	print('  •', p.relative_to(CLINICAL_DIR))
 
-if len(ai_pdfs) < 9:
-	print('\n⚠️ PROJECT_DIR kökünde 9 AI/RAG makalesi bekleniyor.')
 if len(clinical_pdfs) < 6:
 	print('⚠️ clinical_dosing altında 6 klinik makale bekleniyor.')
 
@@ -260,10 +262,7 @@ embedder = SentenceTransformer(EMBED_MODEL)
 def build_embeddings(docs):
 	if not docs:
 		return np.empty((0, 384), dtype='float32')
-	cache_key = hashlib.sha256(json.dumps(
-		[EMBED_MODEL, [(d.get('id', d.get('source', d.get('pmcid', d.get('title', '')))), d['text']) for d in docs]],
-		ensure_ascii=False, separators=(',', ':'),
-	).encode('utf-8')).hexdigest()
+	cache_key = embedding_cache_key(docs)
 	cache_dir = PROJECT_DIR / '.cache' / 'embeddings'
 	cache_path = cache_dir / f'{cache_key}.npy'
 	if cache_path.is_file():
@@ -285,6 +284,14 @@ def build_embeddings(docs):
 	np.save(tmp_path, result, allow_pickle=False)
 	os.replace(tmp_path, cache_path)
 	return result
+
+
+def embedding_cache_key(docs):
+	"""Tie every embedding cache entry to the complete content of its corpus."""
+	return hashlib.sha256(json.dumps(
+		[EMBED_MODEL, [(d.get('id', d.get('source', d.get('pmcid', d.get('title', '')))), d['text']) for d in docs]],
+		ensure_ascii=False, separators=(',', ':'),
+	).encode('utf-8')).hexdigest()
 
 
 clinical_embeddings = build_embeddings(clinical_docs)
@@ -334,6 +341,28 @@ def clinical_search(query: str, drug: str, top_k=5):
 
 def ai_search(query: str, top_k=5):
 	return dense_search(query, ai_docs, ai_embeddings, top_k=top_k)
+
+
+def academic_research_response(user_text: str, top_k: int = 4, parsed=None):
+	if not ai_docs:
+		message = ('Araştırma yanıtı üretilemedi: kullanılabilir ACAD PDF kaynağı yok. '
+			'Kaynak edinim bilgisi için docs/kaynaklar-ve-lisanslar.md dosyasına bakın.')
+		return {'ok': False, 'intent': 'research', 'parsed': parsed, 'error': message,
+			'answer': message, 'evidence': [], 'disclaimer': DISCLAIMER}
+	hits = ai_search(user_text, top_k=top_k)
+	answer = answer_research_with_gemini(user_text, hits)
+	if ACADEMIC_SOURCE_ISSUES:
+		answer += '\n\nBazı araştırma kaynakları yüklenemediği için yanıt sınırlı kaynakla üretildi.'
+	return {
+		'ok': True, 'intent': 'research', 'parsed': parsed, 'answer': answer,
+		'evidence': hits, 'disclaimer': DISCLAIMER,
+	}
+
+
+def join_markdown_sections(*sections):
+	"""Join independent response sections with a Markdown block boundary."""
+	return '\n\n'.join(section.strip() for section in sections
+		if isinstance(section, str) and section.strip())
 
 
 # ---------------------------------------------------------------
@@ -1075,7 +1104,7 @@ def extract_numbers_from_text(user_text: str):
 	return {'weights_kg': weights, 'ages_months': ages}
 
 
-def validate_parsed(parsed: dict, user_text: str):
+def validate_parsed(parsed: dict, user_text: str, report_completion_warnings: bool = True):
 	"""Gemini çıktısını doğrular. (düzeltilmiş_parsed, uyarılar, hatalar) döndürür.
 	Hata varsa doz hesaplanmaz. Metinden tek ve net değer çıkarılabiliyorsa o değer esas alınır."""
 	p = dict(parsed or {})
@@ -1088,7 +1117,8 @@ def validate_parsed(parsed: dict, user_text: str):
 	if len(tw) == 1:
 		if w is None:
 			w = tw[0]
-			warnings.append(f'Kilo metinden tamamlandı: {w:g} kg.')
+			if report_completion_warnings:
+				warnings.append(f'Kilo metinden tamamlandı: {w:g} kg.')
 		elif abs(w - tw[0]) > max(0.5, 0.05 * tw[0]):
 			warnings.append(f'Gemini {w:g} kg çıkardı, metinde {tw[0]:g} kg yazıyor '
 				f'(g/kg karışması olabilir); metindeki değer kullanıldı.')
@@ -1103,7 +1133,8 @@ def validate_parsed(parsed: dict, user_text: str):
 	if len(ta) == 1:
 		if a is None:
 			a = ta[0]
-			warnings.append(f'Yaş metinden tamamlandı: {a:g} ay.')
+			if report_completion_warnings:
+				warnings.append(f'Yaş metinden tamamlandı: {a:g} ay.')
 		elif abs(a - ta[0]) > 1:
 			warnings.append(f'Gemini {a:g} ay çıkardı, metinde {ta[0]} ay yazıyor '
 				f'(ay/yıl karışması olabilir); metindeki değer kullanıldı.')
@@ -1284,12 +1315,7 @@ def academic_pediatric_agent(user_text: str, top_k: int = 4, structured_dose=Non
 		parsed = parse_intent_with_gemini(user_text)
 
 	if parsed.get('intent') == 'research':
-		hits = ai_search(user_text, top_k=top_k)
-		answer = answer_research_with_gemini(user_text, hits)
-		return {
-			'ok': True, 'intent': 'research', 'parsed': parsed,
-			'answer': answer, 'evidence': hits, 'disclaimer': DISCLAIMER,
-		}
+		return academic_research_response(user_text, top_k=top_k, parsed=parsed)
 
 	if parsed.get('intent') == 'safety':
 		items, _ = normalize_drug_list(parsed, user_text)
@@ -1299,7 +1325,8 @@ def academic_pediatric_agent(user_text: str, top_k: int = 4, structured_dose=Non
 		return {'ok': False, 'parsed': parsed, 'error': 'İstek dose, safety veya research olarak sınıflandırılamadı.'}
 
 	# Gemini çıktısını metindeki sayılarla çapraz doğrula (g/kg, ay/yıl karışması)
-	parsed, v_warnings, v_errors = validate_parsed(parsed, user_text)
+	parsed, v_warnings, v_errors = validate_parsed(
+		parsed, user_text, report_completion_warnings=(structured_dose is None))
 	if v_errors:
 		return {'ok': False, 'intent': 'dose', 'parsed': parsed, 'validation_warnings': v_warnings,
 			'error': ' '.join(v_errors), 'disclaimer': DISCLAIMER}
@@ -1346,8 +1373,11 @@ def academic_pediatric_agent(user_text: str, top_k: int = 4, structured_dose=Non
 		r['safety_profile'] = safety
 		r['safety_evidence'] = safety_search(user_text, drug=drug, top_k=top_k) if safety else []
 		r['explanation'] = explanation
-		r['answer'] = (explanation + format_titck_check(r['titck_check'])
-			+ (('\n\n' + format_safety_profile(safety)) if safety else ''))
+		r['answer'] = join_markdown_sections(
+			explanation,
+			format_titck_check(r['titck_check']),
+			format_safety_profile(safety) if safety else '',
+		)
 		sections.append(title + r['answer'])
 
 	if unsupported:

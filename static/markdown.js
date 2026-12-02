@@ -75,7 +75,11 @@
 			list = null;
 		};
 
-		for (const line of String(markdown || "").replace(/\r\n?/g, "\n").split("\n")) {
+		const separated = String(markdown || "").replace(
+			/([^\n])\n?(?=PYTHON GÜVENLİK KARTI \(İLAÇ GÜVENLİĞİ VE YAN ETKİLERİ\)|=== AKADEMİK YAN ETKİ ve AŞIRI KULLANIM BİLGİSİ ===)/g,
+			"$1\n\n",
+		);
+		for (const line of separated.replace(/\r\n?/g, "\n").split("\n")) {
 			if (code) {
 				if (/^\s*```/.test(line)) {
 					blocks.push({ type: "pre", value: code.join("\n") });

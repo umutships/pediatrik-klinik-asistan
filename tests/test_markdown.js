@@ -35,6 +35,14 @@ test("ham HTML metin olarak kalır ve güvensiz bağlantı etkinleştirilmez", (
 	assert.match(blocks[0].children.map((token) => token.value || "").join(""), /<img/);
 });
 
+test("bitişik Python güvenlik kartı Markdown'da ayrı blok olur", () => {
+	const blocks = parseMarkdown("Gemini açıklaması burada [2].PYTHON GÜVENLİK KARTI (İLAÇ GÜVENLİĞİ VE YAN ETKİLERİ)\nKart içeriği.");
+	assert.equal(blocks.length, 2);
+	assert.equal(blocks[0].type, "paragraph");
+	assert.equal(blocks[1].type, "paragraph");
+	assert.match(blocks[1].children.map((token) => token.value || "").join(""), /^PYTHON GÜVENLİK KARTI/);
+});
+
 test("DOM çıktısı yalnız izinli düğümler üretir; ham işaretleme HTML olarak ayrıştırılmaz", () => {
 	const target = new FakeNode("div");
 	renderMarkdown('# Başlık\n\n**Güvenli** <script>alert(1)</script>\n\n- [Kaynak](https://example.org/ref)', target, fakeDocument);

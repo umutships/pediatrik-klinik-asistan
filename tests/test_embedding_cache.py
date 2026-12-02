@@ -13,11 +13,11 @@ import numpy as np
 
 def load_build_embeddings():
 	tree = ast.parse(Path("Proje.py").read_text(encoding="utf-8"))
-	function = next(
+	functions = [
 		node for node in tree.body
-		if isinstance(node, ast.FunctionDef) and node.name == "build_embeddings"
-	)
-	module = ast.Module(body=[function], type_ignores=[])
+		if isinstance(node, ast.FunctionDef) and node.name in {"build_embeddings", "embedding_cache_key"}
+	]
+	module = ast.Module(body=functions, type_ignores=[])
 	return compile(module, "Proje.py", "exec")
 
 
