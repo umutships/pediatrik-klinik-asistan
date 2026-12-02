@@ -141,7 +141,7 @@ Yaş 3 aydan küçük veya 18 yaş ve üzerindeyse otomatik doz hesabı engellen
 
 ### Elle edinilmesi gereken kaynaklar
 
-Temiz klon denemesinde ACAD-02 (indirme zaman aşımı), ACAD-03 ve ACAD-06 (PMC arşivinde paket bulunamadı), ACAD-05 (izin listesi dışına yönlendirme) ve ACAD-08 (403) otomatik edinilemedi. Bu dosyalar eksikse değerlendirme kaynak denetiminde hata vererek durur. Edinim ve hedef yollar için [Kaynaklar ve lisanslar](docs/kaynaklar-ve-lisanslar.md) belgesine bakın.
+`ACAD-*` araştırma PDF'leri isteğe bağlıdır. Eksik dosyalar ID ve nedeni içeren tek uyarıyla bildirilir; kullanılabilir araştırma kaynaklarıyla devam edilir ve araştırma yanıtında kaynakların sınırlı olduğu belirtilir. Hiç ACAD PDF'i yoksa araştırma isteği anlaşılır bir yanıtla sonuçlanır. `CLIN-*` klinik doz PDF'leri zorunludur; eksikleri kaynak ID'si ve nedeni ile başlangıcı durdurur. Kaynakların edinim ve hedef yolları için [Kaynaklar ve lisanslar](docs/kaynaklar-ve-lisanslar.md) belgesine bakın.
 
 ## Kurulum ve çalıştırma
 
