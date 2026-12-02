@@ -276,7 +276,11 @@ def build_embeddings(docs):
 		normalize_embeddings=True,
 		show_progress_bar=True,
 	)
-	cache_dir.mkdir(parents=True, exist_ok=True)
+	try:
+		cache_dir.mkdir(parents=True, exist_ok=True)
+	except OSError as exc:
+		print(f'⚠️ Embedding önbelleği oluşturulamadı; önbelleksiz devam ediliyor: {exc}')
+		return result
 	tmp_path = cache_path.with_suffix('.tmp.npy')
 	np.save(tmp_path, result, allow_pickle=False)
 	os.replace(tmp_path, cache_path)
