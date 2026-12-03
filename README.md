@@ -55,7 +55,7 @@ Temel tasarım kararı: **LLM doz uydurmaz.** Sayısal doz her zaman Python kodu
 
 ![Pediatrik Klinik Asistan sistem mimarisi](docs/mimari.jpg)
 
-Görsel kavramsal mimariyi gösterir; kodun birebir servis/topoloji diyagramı değildir. PDF'ler yerel kaynak kümelerinden okunur, eksik ve edinime açık dosyalar manifestteki resmi kaynaklardan alınır. Canlı PubMed/PMC araması yoktur. TİTCK katmanı, kodda elle tanımlanmış ürün KÜB/KT özetleri ve bağlantılarıdır.
+Görsel kavramsal mimariyi gösterir; kodun birebir servis/topoloji diyagramı değildir. PDF'ler yerel klasörden okunur; eksik klinik makaleler ilk çalıştırmada PMC açık veri deposundan indirilir. Canlı PubMed/PMC araması yoktur. TİTCK katmanı, kodda elle tanımlanmış ürün KÜB/KT özetleri ve bağlantılarıdır.
 
 ## Literatür kaynakları (15)
 
