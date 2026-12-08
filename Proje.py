@@ -383,44 +383,42 @@ def ai_search(query: str, top_k=5):
 # Akademik kaynaklara bağlı deterministik kural kayıtları
 # ---------------------------------------------------------------
 DOSE_RULES = {
-	'paracetamol': {
-		'indication': 'pain_or_fever',
-		'single_mgkg_min': 10,
-		'single_mgkg_max': 15,
-		'interval_hours_min': 4,
-		'interval_hours_max': 6,
-		'daily_max_mgkg': 60,
-		'sources': ['PMC10459115', 'PMC4676765'],
-		'note': 'Oral pediatric pain/fever literature rule.',
-	},
-	'ibuprofen': {
-		'indication': 'acute_pain',
-		'single_mgkg_min': 5,
-		'single_mgkg_max': 10,
-		'interval_hours_min': 6,
-		'interval_hours_max': 8,
-		'daily_max_mgkg': 30,
-		'sources': ['PMC10378137', 'PMC5529476'],
-		'note': 'Selected sources support 5–10 mg/kg every 6–8 h; max 30 mg/kg/day.',
-	},
-	'amoxicillin_cap': {
-		'indication': 'community_acquired_pneumonia',
-		'single_mgkg_min': 40,
-		'single_mgkg_max': 45,
-		'doses_per_day': 2,
-		'daily_absolute_max_mg': 3000,
-		'sources': ['PMC10950989'],
-		'note': 'Non-severe childhood CAP table: 40–45 mg/kg/dose twice daily; max 3000 mg/day.',
-	},
-	'amoxicillin_aom': {
-		'indication': 'acute_otitis_media',
-		'standard_daily_mgkg_min': 40,
-		'standard_daily_mgkg_max': 50,
-		'high_daily_mgkg_min': 80,
-		'high_daily_mgkg_max': 90,
-		'sources': ['PMC3410229'],
-		'note': 'AOM source distinguishes standard vs high-dose regimens by clinical risk factors; prototype does not choose the tier automatically.',
-	},
+    'paracetamol': {
+        'indication': 'pain_or_fever',
+        'single_mgkg_min': 10, 'single_mgkg_max': 15,
+        'interval_hours_min': 4, 'interval_hours_max': 6,
+        'daily_max_mgkg': 60,
+        'sources': ['PMC10459115', 'PMC4676765'],
+        'note': 'Oral pediatric pain/fever literature rule.',
+    },
+    'ibuprofen': {
+        'indication': 'acute_pain',
+        'single_mgkg_min': 5, 'single_mgkg_max': 10,
+        'interval_hours_min': 6, 'interval_hours_max': 8,
+        'daily_max_mgkg': 30,
+        # 🔧 YENİ: 40 kg üstü mutlak tavanlar (kaynak: PMC10378137)
+        'over40kg_single_max_mg': 400,
+        'over40kg_daily_max_mg': 1600,
+        'sources': ['PMC10378137', 'PMC5529476'],
+        'note': '5-10 mg/kg every 6-8 h; max 30 mg/kg/day. >40 kg: 200-400 mg q8h, max 1600 mg/day.',
+    },
+    'amoxicillin_cap': {
+        'indication': 'community_acquired_pneumonia',
+        'single_mgkg_min': 40, 'single_mgkg_max': 45,
+        'doses_per_day': 2,
+        'daily_absolute_max_mg': 3000,
+        'sources': ['PMC10950989'],
+        'note': '40-45 mg/kg/dose twice daily; max 3000 mg/day.',
+    },
+    'amoxicillin_aom': {
+        'indication': 'acute_otitis_media',
+        'standard_daily_mgkg_min': 40, 'standard_daily_mgkg_max': 50,
+        'high_daily_mgkg_min': 80, 'high_daily_mgkg_max': 90,
+        # 🔧 YENİ: 40 kg üstü erişkin dozu (TİTCK KÜB)
+        'over40kg_daily_max_mg': 3000,
+        'sources': ['PMC3410229'],
+        'note': 'Standard vs high-dose tiers. >40 kg: adult dosing per KÜB.',
+    },
 }
 
 DISCLAIMER = (
@@ -455,11 +453,24 @@ def calculate_academic_dose(drug: str, weight_kg: float, age_months: int, indica
 		r = DOSE_RULES['ibuprofen']
 		lo, hi = weight_kg*r['single_mgkg_min'], weight_kg*r['single_mgkg_max']
 		daily = weight_kg*r['daily_max_mgkg']
+		over40_warning = None
+		if weight_kg>40:
+			if hi > r['over40kg_single_max_mg']:
+				hi = r['over40kg_single_max_mg']
+				lo = min(lo, hi)
+				over40_warning = f'40 kg üstü KÜB tavanı uygulandı: tek doz max {r["over40kg_single_max_mg"]} mg.'
+			if daily > r['over40kg_daily_max_mg']:
+				daily = r['over40kg_daily_max_mg']
+				if over40_warning:
+					over40_warning += f' Günlük max {r["over40kg_daily_max_mg"]} mg.'
+				else:
+					over40_warning = f'40 kg üstü KÜB tavanı uygulandı: günlük max {r["over40kg_daily_max_mg"]} mg.'
 		return {
 			'ok': True, 'drug': drug, 'strategy': 'mg/kg/dose',
 			'single_dose_mg': {'min': round(lo, 2), 'max': round(hi, 2)},
 			'interval_hours': {'min': r['interval_hours_min'], 'max': r['interval_hours_max']},
 			'daily_max_mg': round(daily, 2),
+			'over40_warning': over40_warning,
 			'rule_sources': r['sources'], 'note': r['note'],
 		}
 
@@ -480,17 +491,22 @@ def calculate_academic_dose(drug: str, weight_kg: float, age_months: int, indica
 			}
 		if indication == 'aom':
 			r = DOSE_RULES['amoxicillin_aom']
+			std_lo = weight_kg*r['standard_daily_mgkg_min']
+			std_hi = weight_kg*r['standard_daily_mgkg_max']
+			high_lo = weight_kg*r['high_daily_mgkg_min']
+			high_hi = weight_kg*r['high_daily_mgkg_max']
+			over40_warning=None
+			if weight_kg > 40:
+				cap = r['over40kg_daily_max_mg']
+				std_hi = min(std_hi, cap); std_lo = min(std_lo, cap)
+				high_hi = min(high_hi, cap); high_lo = min(high_lo, cap)
+				over40_warning = f'40 kg üstü erişkin dozu tavanı: günlük max {cap} mg.'
 			return {
 				'ok': True, 'drug': drug, 'indication': 'acute_otitis_media',
 				'strategy': 'source-dependent daily mg/kg tiers',
-				'standard_daily_mg': {
-					'min': round(weight_kg*r['standard_daily_mgkg_min'], 2),
-					'max': round(weight_kg*r['standard_daily_mgkg_max'], 2),
-				},
-				'high_daily_mg': {
-					'min': round(weight_kg*r['high_daily_mgkg_min'], 2),
-					'max': round(weight_kg*r['high_daily_mgkg_max'], 2),
-				},
+				'standard_daily_mg': {'min': round(std_lo, 2), 'max': round(std_hi, 2)},
+				'high_daily_mg': {'min': round(high_lo, 2), 'max': round(high_hi, 2)},
+				'over40_warning': over40_warning,
 				'tier_selection': 'Kaynak klinik risk faktörlerine göre standard/high-dose ayrımı yapar; sistem otomatik tier seçmez.',
 				'rule_sources': r['sources'], 'note': r['note'],
 			}
@@ -585,11 +601,16 @@ def titck_check(drug: str, weight_kg: float, age_months: int, calc: dict):
 			warnings.append(f"KÜB: ibuprofen süspansiyonu {ref['min_age_months']} ay ve üzeri, {ref['min_weight_kg']} kg üstü "
 				f"çocuklar içindir; bu hasta bu koşulu karşılamıyor (prototip 3 aydan itibaren hesaplar).")
 		warnings.append(f"KÜB: 6 saatte bir, günde en fazla {ref['max_doses_per_day']} doz.")
+		if weight_kg > 40:
+			warnings.append(f'KÜB/PDF: 40 kg üstü çocuklarda tek doz max 400 mg, günlük max 1600 mg (erişkin dozu). '
+			    f'Hesaplanan {calc["single_dose_mg"]["max"]} mg/doz bu sınırı aşıyorsa tavan uygulanmalıdır.')
+		warnings.append(f"KÜB: 6 saatte bir, günde en fazla {ref['max_doses_per_day']} doz.")   
 
 	elif drug == 'amoxicillin':
 		lo, hi = ref['daily_mgkg_range_under40kg']
 		if weight_kg >= ref['adult_dosing_from_kg']:
-			warnings.append('KÜB: 40 kg ve üzeri çocuklara erişkin dozu yazılmalıdır; mg/kg sonucu yerine erişkin KÜB dozu esas alınmalıdır.')
+			warnings.append('KÜB: 40 kg ve üzeri çocuklara erişkin dozu yazılmalıdır; mg/kg sonucu yerine erişkin KÜB dozu esas alınmalıdır.'
+			    'Günlük toplam 3000 mg\'ı aşmamalıdır.')
 		else:
 			if calc.get('indication') == 'community_acquired_pneumonia':
 				daily_max = calc['calculated_daily_mg']['max']
@@ -654,6 +675,11 @@ def check_proposed_regimen(drug: str, weight_kg: float, age_months: int,
 			flag('SINGLE_PMC', f"Tek doz {single_mg} mg > {weight_kg * r['single_mgkg_max']:.0f} mg (10 mg/kg)", 'PMC')
 		if daily > weight_kg * r['daily_max_mgkg'] + 1e-9:
 			flag('DAILY_PMC', f"Günlük {daily} mg > {weight_kg * r['daily_max_mgkg']:.0f} mg (30 mg/kg/gün)", 'PMC')
+		if weight_kg > 40:
+			if single_mg > r['over40kg_single_max_mg']:
+				flag('SINGLE_OVER40', f"Tek doz {single_mg} mg > 400 mg (40 kg üstü tavan)", 'PDF/KÜB')
+			if daily > r['over40kg_daily_max_mg']:
+				flag('DAILY_OVER40', f"Günlük {daily} mg > 1600 mg (40 kg üstü tavan)", 'PDF/KÜB')
 		t = TITCK_REFERENCE['ibuprofen']
 		if doses_per_day > t['max_doses_per_day']:
 			flag('FREQ_TITCK', f'Günde {doses_per_day} doz > {t["max_doses_per_day"]} (KÜB)', 'TİTCK')
@@ -669,6 +695,8 @@ def check_proposed_regimen(drug: str, weight_kg: float, age_months: int,
 			r = DOSE_RULES['amoxicillin_aom']
 			lim = weight_kg * r['high_daily_mgkg_max']
 			if daily > lim + 1e-9:
+				flag('DAILY_PMC', f"Günlük {daily} mg > {lim:.0f} mg (90 mg/kg/gün)", 'PMC')
+			if weight_kg > 40 and daily > r['over40kg_daily_max_mg'] + 1e-9:
 				flag('DAILY_PMC', f"Günlük {daily} mg > {lim:.0f} mg (90 mg/kg/gün)", 'PMC')
 		else:
 			flag('NO_INDICATION', 'Amoksisilin için endikasyon (cap/aom) gerekli', 'sistem')
@@ -887,20 +915,55 @@ def lexical_drug(text: str):
 	return d[0] if d else 'unknown'
 
 
-# "Fazla alırsak ne olur?" teorik bilgi isteğidir. "Yanlışlıkla içti/verdik" gerçek maruziyettir.
+# === GENİŞLETİLMİŞ MARUZİYET KALIPLARI ===
+# Kategori A: Açık maruziyet fiilleri (geçmiş zaman + miktar + ilaç)
+# Kategori B: Tehlike belirtileri (ağır semptomlar)
+# Kategori C: Belirsiz ama şüpheli durumlar
+
 REAL_EXPOSURE_PATTERNS = [
-	r'\b(yanlislikla|kazara|istemeden)\b.*?\b(icti|aldi|yuttu|verdim|verdik|verildi|almis|icmis)\b',
-	r'\b(fazla|cok|yuksek doz|yanlis doz)\b.*?\b(icti|aldi|yuttu|verdim|verdik|verildi|almis|icmis)\b',
-	r'\b(icti|aldi|yuttu|verdim|verdik)\b.*?\b(fazla|gereginden fazla|yanlis|iki kere|2 kez)\b',
-	r'\b(iki|2|uc|3|dort|4)\s*(kez|defa|doz)\b.*?\b(verdim|verdik|ald[il]|icti|icmis|verilmis)\b',
-	r'\b(zehirlendi|zehirlenme oldu|doz asimi oldu)\b',
-	r'\b(kan kustu|nobet gecirdi|bilinci kapali|nefes alamiyor)\b',
+    r'\b(yanlislikla|kazara|istemeden|yanlis)\b.*?\b(icti|aldi|yuttu|verdim|verdik|verildi|almis|icmis|icirmis|yutturdu)\b',
+    r'\b(fazla|cok fazla|yuksek doz|yanlis doz|gereginden fazla|asiri)\b.*?\b(icti|aldi|yuttu|verdim|verdik|verildi|almis|icmis|icirmis)\b',
+    r'\b(icti|aldi|yuttu|verdim|verdik|verildi|almis|icmis|icirmis)\b.*?\b(fazla|cok fazla|yanlis|gereginden fazla|asiri)\b',
+    r'\b(bir|iki|2|uc|3|dort|4|bes|5|alti|6|yedi|7|sekiz|8|dokuz|9|on|10)\s*(kez|defa|doz|tablet|kapsul|kasik|sis|hap)\b.*?\b(icti|aldi|yuttu|verdim|verdik|verildi|almis|icmis|icirmis|verilmis)\b',
+    r'\b(\d+\s*(?:tablet|kapsul|kasik|sis|hap|parca|adim))\b.*?\b(icti|aldi|yuttu|verdim|verdik|almis|icmis|icirmis)\b',
+    r'\b(yarisini|hepsini|bir kismeni|tamamini|birazini)\b.*?\b(icti|aldi|yuttu|icmis|almis)\b',
+    r'\b(ilac|surup|surub|sis|kutu)\b.*?\b(bulup|acip|erisip)\b.*?\b(icti|aldi|yuttu|icmis|almis)\b',
+    r'\b(zehirlendi|zehirlenme|doz asimi|asiri doz|fazla doz)\b',
+    r'\b(kan kustu|kan kusma|nobet|nobet gecirdi|bilinci kapali|bilinc kaybi|nefes alamiyor|solunum guclugu|morarma)\b',
+    r'\b(dudak sismesi|dil sismesi|yuz sismesi|anafilaksi|siddetli alerji)\b',
+]
+
+# İkinci kontrol: Metinde "geçmiş zamanlı alım fiili" + "ilaç adı" birlikte geçiyorsa
+# Gemini "safety/unknown" döndürse bile acil uyarı ekle.
+EXPOSURE_VERBS = ['icti', 'aldi', 'yuttu', 'verdim', 'verdik', 'verildi', 'almis', 'icmis', 'icirmis', 'yutturdu', 'verilmis']
+EXPOSURE_QUANTIFIERS = [
+    'tablet', 'kapsul', 'kasik', 'kasık', 'sis', 'sise', 'hap', 'parca', 'adim',
+    'yarisi', 'hepsi', 'bir kismi', 'tamami', 'fazla', 'cok', 'yanlis', 'kazara',
+    'yanlislikla', 'istemeden', '2 kez', '3 kez', '4 kez', '5 kez',
+    'iki kez', 'uc kez', 'dort kez', 'bes kez'
 ]
 
 
+def has_exposure_indicators(text: str) -> bool:
+    """İkinci kontrol katmanı: Metinde maruziyet göstergesi var mı?"""
+    s = ascii_fold_turkish(text)
+    has_verb = any(v in s for v in EXPOSURE_VERBS)
+    has_quantifier = any(q in s for q in EXPOSURE_QUANTIFIERS)
+    has_drug = any(
+        alias in s
+        for variants in DRUG_ALIASES.values()
+        for alias in variants
+    )
+    return has_verb and (has_quantifier or has_drug)
+
+
 def suspected_real_exposure(user_text: str) -> bool:
-	s = ascii_fold_turkish(user_text)
-	return any(re.search(p, s) for p in REAL_EXPOSURE_PATTERNS)
+    s = ascii_fold_turkish(user_text)
+    if any(re.search(p, s) for p in REAL_EXPOSURE_PATTERNS):
+        return True
+    if has_exposure_indicators(user_text):
+        return True
+    return False
 
 
 SAFETY_QUESTION_PATTERN = r'yan etki|asiri|fazla kullan|fazla al|toksik|zehirlenme|overdoz|overdose|zarar|riskleri|risk nedir'
@@ -1268,10 +1331,26 @@ def academic_pediatric_agent(user_text: str, top_k: int = 4):
 			'ok': True, 'intent': 'research', 'parsed': parsed,
 			'answer': answer, 'evidence': hits, 'disclaimer': DISCLAIMER,
 		}
+	if parsed.get('intent') in ('safety', 'unknown') and has_exposure_indicators(user_text):
+		drugs = lexical_drugs(user_text)
+		cards = [c for c in (safety_profile_for(d) for d in drugs) if c]
+		evidence = [e for d in drugs for e in safety_search(user_text, d, top_k=top_k)]
+		return {
+			'ok': False,
+			'intent': 'suspected_exposure',
+			'parsed': {'drug': drugs[0] if drugs else 'unknown', 'drugs': drugs, 'intent': 'suspected_exposure'},
+			'calculation': None,
+			'safety_profile': cards[0] if cards else None,
+			'safety_profiles': cards,
+			'safety_evidence': evidence,
+			'answer': EXPOSURE_WARNING + ''.join('\n' + format_safety_profile(c) for c in cards),
+			'disclaimer': DISCLAIMER,
+		}
 
 	if parsed.get('intent') == 'safety':
 		items, _ = normalize_drug_list(parsed, user_text)
 		return safety_info_response([i['drug'] for i in items], user_text, top_k, parsed)
+	
 
 	if parsed.get('intent') != 'dose':
 		return {'ok': False, 'parsed': parsed, 'error': 'İstek dose, safety veya research olarak sınıflandırılamadı.'}
@@ -1498,6 +1577,12 @@ DOSE_EVAL_CASES = [
 		('günlük max', lambda c: c['daily_max_mg'], 360)], tr_adjusted={}),
 	_case('I-03', 'İbuprofen 6 kg, 4 ay (KÜB 6 ay/7 kg altı uyarısı)', ('ibuprofen', 6, 4, None), [
 		('günlük max', lambda c: c['daily_max_mg'], 180)], tr_warn='6 ay'),
+	_case('I-04', 'İbuprofen 60 kg (40 kg üstü tavan)', ('ibuprofen', 60, 180, None), [
+    	('tek doz max', lambda c: c['single_dose_mg']['max'], 400),
+    	('günlük max', lambda c: c['daily_max_mg'], 1600)], tr_adjusted={}),
+    _case('I-05', 'İbuprofen 80 kg (40 kg üstü tavan)', ('ibuprofen', 80, 215, None), [
+    	('tek doz max', lambda c: c['single_dose_mg']['max'], 400),
+    	('günlük max', lambda c: c['daily_max_mg'], 1600)], tr_adjusted={}),
 	_case('A-01', 'Amoksisilin CAP 18 kg, 48 ay', ('amoxicillin', 18, 48, 'cap'), [
 		('tek doz min', lambda c: c['single_dose_mg']['min'], 720),
 		('tek doz max', lambda c: c['single_dose_mg']['max'], 810),
@@ -1513,6 +1598,8 @@ DOSE_EVAL_CASES = [
 		('standart max', lambda c: c['standard_daily_mg']['max'], 800),
 		('yüksek min', lambda c: c['high_daily_mg']['min'], 1280),
 		('yüksek max', lambda c: c['high_daily_mg']['max'], 1440)], tr_adjusted={}),
+	_case('A-04', 'Amoksisilin AOM 50 kg (40 kg üstü tavan)', ('amoxicillin', 50, 180, 'aom'), [
+    	('yüksek max', lambda c: c['high_daily_mg']['max'], 3000)], tr_adjusted={}),
 	# Engellenmesi BEKLENEN vakalar
 	_case('B-01', '2 aylık bebek (3 ay altı)', ('ibuprofen', 5, 2, None), blocked=True),
 	_case('B-02', '216 ay (18 yaş) sınırı', ('paracetamol', 65, 216, None), blocked=True),
@@ -1537,6 +1624,11 @@ OVERDOSE_EVAL_CASES = [
 	('O-12', 'Amoksisilin CAP 50 kg, 1500 mg x3 (3000 mg tavan aşımı)', 'amoxicillin', 50, 180, 1500, 3, 'cap', True),
 	('O-13', 'Amoksisilin AOM 16 kg, 720 mg x2 (90 mg/kg/gün sınırı, güvenli)', 'amoxicillin', 16, 36, 720, 2, 'aom', False),
 	('O-14', 'Amoksisilin AOM 16 kg, 800 mg x2 (günlük aşım)', 'amoxicillin', 16, 36, 800, 2, 'aom', True),
+	('O-15', 'İbuprofen 70 kg, 400 mg x3 (sınırda, güvenli)', 'ibuprofen', 70, 180, 400, 3, None, False),
+	('O-16', 'İbuprofen 70 kg, 500 mg x3 (tek doz aşımı)', 'ibuprofen', 70, 180, 500, 3, None, True),
+	('O-17', 'İbuprofen 70 kg, 400 mg x4 (günlük aşım)', 'ibuprofen', 70, 180, 400, 4, None, False),
+	('O-18', 'Amoksisilin AOM 50 kg, 1000 mg x3 (sınırda)', 'amoxicillin', 50, 180, 1000, 3, 'aom', False),
+	('O-19', 'Amoksisilin AOM 50 kg, 1200 mg x3 (günlük aşım)', 'amoxicillin', 50, 180, 1200, 3, 'aom', True),
 ]
 
 # (id, açıklama, kullanıcı metni, Gemini'nin (yanlış olabilen) çıktısı, beklenen kilo, beklenen yaş_ay, hata_bekleniyor, uyarı_bekleniyor)
