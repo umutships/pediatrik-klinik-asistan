@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, jsonify
 
-from Proje import academic_pediatric_agent
+from Proje import academic_pediatric_agent, compute_dose_from_structured_data
 
 app = Flask(__name__)
 app.json.ensure_ascii = False
@@ -26,49 +26,40 @@ def home():
 	return render_template("index.html")
 
 
-@app.route("/hesapla", methods=["POST"])
+@app.route('/hesapla', methods=['POST'])
 def hesapla():
-	data = request.get_json(silent=True) or {}
-
-	try:
-		yas = float(data.get("yas"))
-		kilo = float(data.get("kilo"))
-	except (TypeError, ValueError):
-		return hata("Yaş ve kilo sayısal olmalıdır.")
-
-	yas_birimi = data.get("yas_birimi", "yil")
-	ilac = str(data.get("ilac", "")).strip().lower()
-	endikasyon = data.get("endikasyon")
-
-	if yas_birimi == "ay":
-		if not (0 <= yas < 216):
-			return hata("Yaş 0-215 ay arasında olmalıdır.")
-		yas_metni = f"{yas:g} aylık"
-	else:
-		if not (0 <= yas < 18):
-			return hata("Yaş 0-18 yıl arasında olmalıdır.")
-		yas_metni = f"{yas:g} yaşında"
-
-	if not (0 < kilo <= 150):
-		return hata("Kilo 0-150 kg arasında olmalıdır.")
-
-	ilac_adi = ILAC_ADLARI.get(ilac, ilac)
-	if not ilac_adi:
-		return hata("İlaç seçiniz.")
-
-	soru = f"{yas_metni} {kilo:g} kg çocuk için {ilac_adi} dozu nedir"
-	if ilac == "amoxicillin":
-		if endikasyon not in ENDIKASYONLAR:
-			return hata("Amoksisilin için endikasyon seçiniz.")
-		soru += f", endikasyon: {ENDIKASYONLAR[endikasyon]}"
-
-	try:
-		sonuc = academic_pediatric_agent(soru, top_k=4)
-	except Exception as e:
-		return hata(f"Sunucu hatası: {e}", 500)
-
-	sonuc["query"] = soru
-	return jsonify(sonuc)
+    data = request.get_json(silent=True) or {}
+    
+    try:
+        yas = float(data.get('yas'))
+        kilo = float(data.get('kilo'))
+    except (TypeError, ValueError):
+        return jsonify({'ok': False, 'error': 'Yaş ve kilo sayısal olmalıdır.'}), 400
+    
+    yas_birimi = data.get('yas_birimi', 'yil')
+    ilac = data.get('ilac', '').strip().lower()
+    endikasyon = data.get('endikasyon')
+    
+    # Validasyon: Yaş
+    if yas_birimi == 'ay':
+        if not (0 <= yas < 216):
+            return jsonify({'ok': False, 'error': 'Yaş 0-215 ay arasında olmalıdır.'}), 400
+    else:
+        if not (0 <= yas < 18):
+            return jsonify({'ok': False, 'error': 'Yaş 0-18 yıl arasında olmalıdır.'}), 400
+    
+    # Validasyon: Kilo
+    if not (0 < kilo <= 150):
+        return jsonify({'ok': False, 'error': 'Kilo 0-150 kg arasında olmalıdır.'}), 400
+    
+    # ✅ YENİ: Doğrudan yapılandırılmış veriden hesapla (Gemini NLU yok)
+    # Gemini sadece AÇIKLAMA için kullanılır; başarısız olursa Python sonucu yine döner.
+    result = compute_dose_from_structured_data(
+        yas=yas, kilo=kilo, yas_birimi=yas_birimi,
+        ilac=ilac, endikasyon=endikasyon
+    )
+    
+    return jsonify(result)
 
 
 @app.route("/soru", methods=["POST"])

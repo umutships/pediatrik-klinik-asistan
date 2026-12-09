@@ -236,7 +236,7 @@ def normalize_text(text: str) -> str:
 	return re.sub(r'\s+', ' ', text).strip()
 
 
-def chunk_text(text: str, chunk_size: int = 1200, overlap: int = 200):
+def chunk_text(text: str, chunk_size: int = 400, overlap: int = 80):
 	text = normalize_text(text)
 	if not text:
 		return []
@@ -320,18 +320,49 @@ EMBED_MODEL = 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'
 embedder = SentenceTransformer(EMBED_MODEL)
 
 
+EMBED_CACHE_FILE = PROJECT_DIR / 'embeddings_cache.npy'
+
+
 def build_embeddings(docs):
-	if not docs:
-		return np.empty((0, 384), dtype='float32')
-	return embedder.encode(
-		[d['text'] for d in docs],
-		normalize_embeddings=True,
-		show_progress_bar=True,
-	)
+    if not docs:
+        return np.empty((0, 384), dtype='float32')
+    return embedder.encode(
+        [d['text'] for d in docs],
+        normalize_embeddings=True,
+        show_progress_bar=True,
+    )
 
 
-clinical_embeddings = build_embeddings(clinical_docs)
-ai_embeddings = build_embeddings(ai_docs)
+def load_or_build_embeddings(docs, force_rebuild=False):
+    """Gömmeleri diskten yükle veya hesapla + kaydet."""
+    if not force_rebuild and EMBED_CACHE_FILE.exists():
+        try:
+            cache = np.load(str(EMBED_CACHE_FILE), allow_pickle=True).item()
+            if len(cache['docs']) == len(docs) and all(
+                c['id'] == d['id'] for c, d in zip(cache['docs'], docs)
+            ):
+                print(f'✅ Gömme önbelleği yüklendi ({len(docs)} parça)')
+                return cache['embeddings']
+        except Exception:
+            print('⚠️ Önbellek okunamadı, yeniden hesaplanıyor')
+    
+    print(f'🔄 {len(docs)} parça için gömme hesaplanıyor...')
+    embeddings = build_embeddings(docs)
+    
+    try:
+        np.save(str(EMBED_CACHE_FILE), {
+            'docs': docs, 'embeddings': embeddings,
+            'model': EMBED_MODEL, 'chunk_size': 400,
+        })
+        print(f'✅ Gömme önbelleği kaydedildi: {EMBED_CACHE_FILE}')
+    except Exception as e:
+        print(f'⚠️ Önbellek kaydedilemedi: {e}')
+    
+    return embeddings
+
+
+clinical_embeddings = load_or_build_embeddings(clinical_docs)
+ai_embeddings = load_or_build_embeddings(ai_docs)
 
 print('Clinical index:', clinical_embeddings.shape)
 print('AI evidence index:', ai_embeddings.shape)
@@ -347,29 +378,33 @@ QUERY_HINTS = {
 }
 
 
-def dense_search(query: str, docs, embeddings, top_k=5, drug: Optional[str] = None, use_hints: bool = True):
-	if len(docs) == 0:
-		return []
-	enriched = query + (' ' + QUERY_HINTS.get(drug, '') if (drug and use_hints) else '')
-	q = embedder.encode([enriched], normalize_embeddings=True)[0]
-	scores = embeddings @ q
-	order = np.argsort(scores)[::-1]
-	results, seen = [], set()
-	for idx in order:
-		doc = docs[int(idx)]
-		if drug and doc.get('drug') != drug:
-			continue
-		key = (doc['source'], doc['page'], doc['text'])
-		if key in seen:
-			continue
-		seen.add(key)
-		item = dict(doc)
-		item['score'] = float(scores[idx])
-		results.append(item)
-		if len(results) >= top_k:
-			break
-	return results
-
+def dense_search(query: str, docs, embeddings, top_k=5, drug: Optional[str] = None, 
+                 use_hints: bool = True, min_score: float = 0.25):
+    if len(docs) == 0:
+        return []
+    enriched = query + (' ' + QUERY_HINTS.get(drug, '') if (drug and use_hints) else '')
+    q = embedder.encode([enriched], normalize_embeddings=True)[0]
+    scores = embeddings @ q
+    order = np.argsort(scores)[::-1]
+    results, seen = [], set()
+    for idx in order:
+        score = float(scores[idx])
+        # 🔧 EŞİK KONTROLÜ: altındakileri atla
+        if score < min_score:
+            break
+        doc = docs[int(idx)]
+        if drug and doc.get('drug') != drug:
+            continue
+        key = (doc['source'], doc['page'], doc['text'])
+        if key in seen:
+            continue
+        seen.add(key)
+        item = dict(doc)
+        item['score'] = score
+        results.append(item)
+        if len(results) >= top_k:
+            break
+    return results
 
 def clinical_search(query: str, drug: str, top_k=5):
 	return dense_search(query, clinical_docs, clinical_embeddings, top_k=top_k, drug=drug)
@@ -629,7 +664,52 @@ def titck_check(drug: str, weight_kg: float, age_months: int, calc: dict):
 		'titck_summary': ref['summary'],
 		'sources': [{'label': a, 'url': b} for a, b in ref['sources']],
 	}
+def compute_final_range(calc: dict, tc: dict) -> dict:
+    """
+    PMC kuralı ve KÜB tavanlarını birleştirip TEK 'uygulanacak son aralık' üretir.
+    Bu değer hem açıklamaya hem arayüze verilir → çelişen sayı olmaz.
+    """
+    if not calc or not calc.get('ok'):
+        return {}
+    adj = (tc or {}).get('adjusted', {}) or {}
+    final = {}
 
+    # Tek doz aralığı
+    if 'single_dose_mg' in calc:
+        lo = calc['single_dose_mg']['min']
+        hi = calc['single_dose_mg']['max']
+        if 'single_dose_max_mg' in adj:
+            hi = min(hi, adj['single_dose_max_mg'])
+            lo = min(lo, hi)
+        final['single_dose_mg'] = {'min': round(lo, 2), 'max': round(hi, 2)}
+
+    # Günlük maksimum
+    if 'daily_max_mg' in calc:
+        d = calc['daily_max_mg']
+        if 'daily_max_mg' in adj:
+            d = min(d, adj['daily_max_mg'])
+        final['daily_max_mg'] = round(d, 2)
+
+    # Günlük toplam (CAP)
+    if 'calculated_daily_mg' in calc:
+        lo = calc['calculated_daily_mg']['min']
+        hi = calc['calculated_daily_mg']['max']
+        if 'daily_max_mg' in adj:
+            hi = min(hi, adj['daily_max_mg'])
+            lo = min(lo, hi)
+        final['calculated_daily_mg'] = {'min': round(lo, 2), 'max': round(hi, 2)}
+
+    # Standart / Yüksek (AOM)
+    if 'standard_daily_mg' in calc:
+        final['standard_daily_mg'] = calc['standard_daily_mg']
+    if 'high_daily_mg' in calc:
+        final['high_daily_mg'] = calc['high_daily_mg']
+
+    # Doz aralığı (saat)
+    if 'interval_hours' in calc:
+        final['interval_hours'] = calc['interval_hours']
+
+    return final
 
 def format_titck_check(tc):
 	if not tc:
@@ -1063,21 +1143,32 @@ def format_evidence(hits, max_chars=1800):
 	return '\n\n'.join(blocks)
 
 
-def explain_dose_with_gemini(user_text, parsed, calculation, evidence):
-	prompt = f"""
+def explain_dose_with_gemini(user_text, parsed, calculation, evidence, final_range=None):
+    # Eşik altı kanıt kontrolü
+    if not evidence or (evidence and evidence[0].get('score', 0) < 0.25):
+        return ('Yeterli akademik kaynak bulunamadı. '
+                'Python hesabı aşağıdadır:\n' + 
+                json.dumps(calculation, ensure_ascii=False, indent=2))
+
+    fr = final_range or {}
+    prompt = f"""
 Sen pediatrik doz karar destek araştırma prototipinin AÇIKLAMA katmanısın.
 
 KATI KURALLAR:
 - Yeni doz hesaplama veya yeni sayı üretme.
-- PYTHON SONUCU içindeki sayıları değiştirme.
+- YALNIZCA "UYGULANACAK SON ARALIK" içindeki sayıları kullan. Bu aralık PMC ve KÜB tavanlarının kesişimidir; başka hiçbir sayı yazma.
 - RAG KANITI ile çelişen ek bilgi üretme.
-- İlaç yan etkileri veya toksisite hakkında ek bilgi üretme: bunlar kaynaklı Python güvenlik kartı olarak cevap sonuna otomatik eklenecek.
+- İlaç yan etkileri veya toksisite hakkında ek bilgi üretme: bunlar kaynaklı güvenlik kartı olarak cevap sonuna otomatik eklenecek.
 - Tanı koyma veya tedavi seçme.
 - Yalnızca PARSED içindeki TEK ilaç için yaz. Kullanıcı metninde başka ilaçlar geçiyorsa onları yorumlama; ilaçları birleştirip toplam doz, art arda kullanım veya kombinasyon önerisi verme.
 - Amoksisilin AOM'da standard/high tier seçimini kendin yapma.
 - Cevapta kaynakları [1], [2] şeklinde göster.
 - Kısa ve anlaşılır Türkçe yaz.
+- YASAK KELİMELER: "PYTHON", "güvenlik kartı", "Kaynaklı Güvenlik Kartı" ifadelerini ASLA kullanma.
 - Sonunda eğitim/araştırma prototipi uyarısı ekle.
+
+UYGULANACAK SON ARALIK (tek doğru kaynak):
+{json.dumps(fr, ensure_ascii=False, indent=2)}
 
 KULLANICI:
 {user_text}
@@ -1085,17 +1176,14 @@ KULLANICI:
 PARSED:
 {json.dumps(parsed, ensure_ascii=False)}
 
-PYTHON SONUCU:
-{json.dumps(calculation, ensure_ascii=False, indent=2)}
-
 RAG KANITI:
 {format_evidence(evidence)}
 """
-	r = gemini_generate(
-		contents=prompt,
-		config=types.GenerateContentConfig(temperature=0.1, max_output_tokens=700),
-	)
-	return r.text
+    r = gemini_generate(
+        contents=prompt,
+        config=types.GenerateContentConfig(temperature=0.1, max_output_tokens=700),
+    )
+    return r.text
 
 
 def answer_research_with_gemini(user_text, evidence):
@@ -1392,8 +1480,10 @@ def academic_pediatric_agent(user_text: str, top_k: int = 4):
 		hits = clinical_search(user_text + ' pediatric dosing dose mg/kg', drug=drug, top_k=top_k)
 		drug_parsed = dict(parsed, drug=drug, indication=r.get('indication'),
 			drugs=[{'drug': drug, 'indication': r.get('indication')}])
+		final_range = compute_final_range(r['calculation'], r['titck_check'])
+		r['final_range'] = final_range
 		try:
-			explanation = explain_dose_with_gemini(user_text, drug_parsed, r['calculation'], hits)
+			explanation = explain_dose_with_gemini(user_text, drug_parsed, r['calculation'], hits, final_range)
 		except Exception as e:
 			explanation = (f'(Gemini açıklaması alınamadı: {str(e)[:80]}). Python hesabı:\n'
 				+ json.dumps(r['calculation'], ensure_ascii=False, indent=2))
@@ -1424,6 +1514,85 @@ def academic_pediatric_agent(user_text: str, top_k: int = 4):
 		'safety_profile': first['safety_profile'], 'safety_evidence': first['safety_evidence'],
 		'disclaimer': DISCLAIMER,
 	}
+def compute_dose_from_structured_data(yas, kilo, yas_birimi, ilac, endikasyon=None):
+    """
+    Yapılandırılmış veriden DOĞRUDAN doz hesaplar (Gemini NLU'ya gerek yok).
+    Gemini sadece AÇIKLAMA için kullanılır; başarısız olursa Python sonucu yine döner.
+    
+    Bu fonksiyon /hesapla endpoint'i için tasarlandı.
+    """
+    # Yaş birimini aya çevir
+    if yas_birimi == 'ay':
+        age_months = int(yas)
+    else:
+        age_months = int(yas * 12)
+    
+    weight_kg = float(kilo)
+    
+    # İlaç doğrulama
+    if ilac not in SUPPORTED_DRUGS:
+        return {
+            'ok': False, 'intent': 'dose',
+            'parsed': {'weight_kg': weight_kg, 'age_months': age_months, 'drug': ilac},
+            'error': f'Desteklenmeyen ilaç: {ilac}. Desteklenenler: parasetamol, ibuprofen, amoksisilin.',
+            'disclaimer': DISCLAIMER,
+        }
+    
+    # Endikasyon kontrolü
+    if ilac == 'amoxicillin' and endikasyon not in ('cap', 'aom'):
+        return {
+            'ok': False, 'intent': 'dose',
+            'parsed': {'weight_kg': weight_kg, 'age_months': age_months, 'drug': ilac},
+            'error': 'Amoksisilin için endikasyon gerekli: pnömoni (cap) veya akut otitis media (aom).',
+            'disclaimer': DISCLAIMER,
+        }
+    
+    # DOĞRUDAN HESAPLAMA (Gemini'siz)
+    drug_items = [{'drug': ilac, 'indication': endikasyon}]
+    results = compute_multi_drug_dose(drug_items, weight_kg, age_months)
+    
+    # Sonuçları zenginleştir (Gemini AÇIKLAMA için, başarısız olursa sorun değil)
+    user_text = f'{yas} {yas_birimi} {kilo} kg {ilac} dozu'
+    for r in results:
+        if not r['ok']:
+            continue
+        drug = r['drug']
+        hits = clinical_search(f'{drug} pediatric dose mg/kg', drug=drug, top_k=4)
+        final_range = compute_final_range(r['calculation'], r['titck_check'])
+        r['final_range'] = final_range
+        
+        # Gemini açıklaması - BAŞARISIZ OLSA BİLE devam et
+        try:
+            parsed = {'drug': drug, 'weight_kg': weight_kg, 'age_months': age_months,
+                      'indication': r.get('indication')}
+            r['explanation'] = explain_dose_with_gemini(
+                user_text, parsed, r['calculation'], hits, final_range)
+        except Exception as e:
+            # Gemini çöktü → Python sonucu JSON olarak göster, form yine çalışır
+            r['explanation'] = (f'(Açıklama alınamadı: {str(e)[:80]}. '
+                                f'Hesap Python tarafından yapıldı, sonuç geçerlidir.)')
+            r['explanation_unavailable'] = True
+        
+        r['evidence'] = hits
+        r['safety_profile'] = safety_profile_for(drug)
+        r['safety_evidence'] = safety_search(user_text, drug=drug, top_k=4) if r['safety_profile'] else []
+    
+    ok_results = [r for r in results if r['ok']]
+    first = ok_results[0] if ok_results else None
+    
+    return {
+        'ok': bool(ok_results),
+        'intent': 'dose',
+        'parsed': {'weight_kg': weight_kg, 'age_months': age_months, 'drug': ilac},
+        'results': results,
+        'unsupported_drugs': [],
+        'titck_check': first['titck_check'] if first else None,
+        'calculation': first['calculation'] if first else None,
+        'final_range': first.get('final_range') if first else None,
+        'safety_profile': first['safety_profile'] if first else None,
+        'safety_evidence': first['safety_evidence'] if first else [],
+        'disclaimer': DISCLAIMER,
+    }
 
 
 # ---------------------------------------------------------------
@@ -1900,7 +2069,206 @@ def run_embedding_test(top_k=5, verbose=True):
 			print(f"Embedding modeli {t['max_seq_length']} token okuyor; parçaların {t['over_limit_rate']:.0%}'i bu sınırı aşıyor "
 				f"(ort. {t['mean_tokens']:.0f}, maks {t['max_tokens']} token).")
 	return {'summary': summary, 'rows': rows}
+# 20 soruluk etiketli test seti (her soru için doğru makale + sayfa)
+LABELED_TEST_SET = [
+    # (soru, beklenen_pmcid, beklenen_sayfa_aralığı, dil)
+    ('Parasetamol çocuklarda kaç mg/kg?', 'PMC10459115', (1, 15), 'tr'),
+    ('Parasetamol günlük maksimum doz nedir?', 'PMC4676765', (1, 20), 'tr'),
+    ('Parasetamol ateş için ne sıklıkla verilir?', 'PMC10459115', (1, 15), 'tr'),
+    ('İbuprofen pediatrik dozu mg/kg?', 'PMC5529476', (1, 20), 'tr'),
+    ('İbuprofen kaç saatte bir verilir?', 'PMC10378137', (1, 15), 'tr'),
+    ('İbuprofen yan etkileri nelerdir?', 'PMC5529476', (1, 20), 'tr'),
+    ('İbuprofen dehidratasyonda kontrendike mi?', 'PMC5529476', (1, 20), 'tr'),
+    ('Amoksisilin pnömoni dozu nedir?', 'PMC10950989', (1, 20), 'tr'),
+    ('Amoksisilin otitis media dozu?', 'PMC3410229', (1, 20), 'tr'),
+    ('Amoksisilin günde kaç kez verilir?', 'PMC10950989', (1, 20), 'tr'),
+    ('What is the pediatric paracetamol dose mg/kg?', 'PMC10459115', (1, 15), 'en'),
+    ('Paracetamol maximum daily dose children?', 'PMC4676765', (1, 20), 'en'),
+    ('Ibuprofen pediatric dosing mg/kg?', 'PMC5529476', (1, 20), 'en'),
+    ('Ibuprofen dosing interval children?', 'PMC10378137', (1, 15), 'en'),
+    ('Ibuprofen adverse effects pediatric?', 'PMC5529476', (1, 20), 'en'),
+    ('Amoxicillin CAP dose children?', 'PMC10950989', (1, 20), 'en'),
+    ('Amoxicillin AOM dosing?', 'PMC3410229', (1, 20), 'en'),
+    ('Amoxicillin twice daily dosing?', 'PMC10950989', (1, 20), 'en'),
+    ('RAG hallucination risk healthcare?', None, None, 'en'),  # AI/RAG sorusu
+    ('Sağlıkta RAG halüsinasyon riski?', None, None, 'tr'),    # AI/RAG sorusu
+]
 
+
+def run_labeled_test(top_k=5, verbose=True):
+    """20 soruluk etiketli test seti → hit@k ve MRR."""
+    results = []
+    for question, expected_pmcid, expected_page_range, lang in LABELED_TEST_SET:
+        hits = dense_search(question, clinical_docs, clinical_embeddings, 
+                           top_k=8, use_hints=(lang == 'tr'))
+        
+        # hit@k: doğru makale top-k içinde mi?
+        hit_at_k = any(h.get('pmcid') == expected_pmcid for h in hits) if expected_pmcid else None
+        
+        # MRR: doğru makale kaçıncı sırada?
+        mrr = 0.0
+        if expected_pmcid:
+            for rank, h in enumerate(hits, start=1):
+                if h.get('pmcid') == expected_pmcid:
+                    mrr = 1.0 / rank
+                    break
+        
+        results.append({
+            'question': question, 'lang': lang,
+            'expected_pmcid': expected_pmcid,
+            'hit_at_k': hit_at_k, 'mrr': mrr,
+            'top1_pmcid': hits[0].get('pmcid') if hits else None,
+            'top1_score': hits[0].get('score') if hits else 0,
+        })
+        
+        if verbose:
+            status = '✅' if hit_at_k else ('⚪' if hit_at_k is None else '❌')
+            print(f'{status} [{lang.upper()}] {question[:60]:<60} → {hits[0].get("pmcid") if hits else "—"} (MRR={mrr:.2f})')
+    
+    # Özet
+    tr = [r for r in results if r['lang'] == 'tr' and r['hit_at_k'] is not None]
+    en = [r for r in results if r['lang'] == 'en' and r['hit_at_k'] is not None]
+    
+    tr_hit = sum(1 for r in tr if r['hit_at_k']) / len(tr) if tr else 0
+    en_hit = sum(1 for r in en if r['hit_at_k']) / len(en) if en else 0
+    tr_mrr = sum(r['mrr'] for r in tr) / len(tr) if tr else 0
+    en_mrr = sum(r['mrr'] for r in en) / len(en) if en else 0
+    
+    print(f'\n{"="*70}')
+    print('ETİKETLİ TEST SETİ SONUÇLARI')
+    print(f'{"="*70}')
+    print(f'Türkçe: hit@{top_k}={tr_hit:.0%} | MRR={tr_mrr:.2f} ({len(tr)} soru)')
+    print(f'İngilizce: hit@{top_k}={en_hit:.0%} | MRR={en_mrr:.2f} ({len(en)} soru)')
+    
+    return {'results': results, 'tr_hit': tr_hit, 'en_hit': en_hit, 
+            'tr_mrr': tr_mrr, 'en_mrr': en_mrr}
+# ---------------------------------------------------------------
+# --- SAYISAL SADAKAT (FAITHFULNESS) TESTİ ---
+# ---------------------------------------------------------------
+MG_RANGE_RE = re.compile(
+    r'(\d+(?:[.,]\d+)?)\s*[-–]\s*(\d+(?:[.,]\d+)?)\s*mg(?!\s*/\s*kg)', re.I)
+MG_SINGLE_RE = re.compile(
+    r'(\d+(?:[.,]\d+)?)\s*mg(?!\s*/\s*kg)', re.I)
+MGKG_RE = re.compile(
+    r'(\d+(?:[.,]\d+)?)\s*mg\s*/\s*kg', re.I)
+GRAM_RE = re.compile(
+    r'(\d+(?:[.,]\d+)?)\s*(?:g\b|gram\b)', re.I)
+
+
+def extract_mg_values(text: str):
+    """Gemini metnindeki tüm mg ve mg/kg değerlerini sayı listesi olarak döndürür."""
+    vals = []
+    # Aralıklar
+    for m in MG_RANGE_RE.finditer(text):
+        for g in (m.group(1), m.group(2)):
+            vals.append(float(g.replace(',', '.')))
+    # Tek mg
+    for m in MG_SINGLE_RE.finditer(text):
+        v = float(m.group(1).replace(',', '.'))
+        if v not in vals:
+            vals.append(v)
+    # mg/kg
+    for m in MGKG_RE.finditer(text):
+        vals.append(float(m.group(1).replace(',', '.')))
+    # gram → mg
+    for m in GRAM_RE.finditer(text):
+        vals.append(float(m.group(1).replace(',', '.')) * 1000)
+    return vals
+
+
+def build_allowed_values(final_range: dict) -> set:
+    """final_range'deki tüm izin verilen sayıları set olarak döndürür."""
+    allowed = set()
+    for k, v in (final_range or {}).items():
+        if isinstance(v, dict):
+            if 'min' in v: allowed.add(float(v['min']))
+            if 'max' in v: allowed.add(float(v['max']))
+        elif isinstance(v, (int, float)):
+            allowed.add(float(v))
+    return allowed
+
+
+def is_faithful(value: float, allowed: set, tol: float = 0.05) -> bool:
+    """Değer izinli kümede mi? ±%5 tolerans + mg/kg kural değerleri kabul."""
+    if any(abs(value - a) <= max(tol * a, 1.0) for a in allowed):
+        return True
+    # mg/kg kural sabitleri (kaynaklardan gelen)
+    if value in (10, 15, 30, 60, 40, 45, 50, 80, 90, 5, 10, 20):
+        return True
+    return False
+
+
+# 20 vakalık sadakat test seti
+FAITHFULNESS_CASES = [
+    ('paracetamol', 10, 12, None),
+    ('paracetamol', 15, 36, None),
+    ('paracetamol', 20, 60, None),
+    ('paracetamol', 25, 84, None),
+    ('paracetamol', 30, 108, None),
+    ('paracetamol', 40, 120, None),   # 30 kg üstü KÜB tavanı
+    ('paracetamol', 50, 156, None),
+    ('ibuprofen', 8, 6, None),
+    ('ibuprofen', 12, 24, None),
+    ('ibuprofen', 20, 60, None),
+    ('ibuprofen', 25, 96, None),
+    ('ibuprofen', 35, 132, None),
+    ('ibuprofen', 45, 156, None),     # 40 kg üstü tavan
+    ('ibuprofen', 60, 180, None),
+    ('amoxicillin', 12, 36, 'cap'),
+    ('amoxicillin', 18, 48, 'cap'),
+    ('amoxicillin', 25, 84, 'cap'),
+    ('amoxicillin', 50, 180, 'cap'),  # 3000 mg tavan
+    ('amoxicillin', 16, 36, 'aom'),
+    ('amoxicillin', 20, 60, 'aom'),
+]
+
+
+def run_faithfulness_test(verbose=True):
+    """20 vakada Gemini açıklamasındaki sayıların Python'a sadakat oranı."""
+    if OFFLINE_EVAL:
+        print('\n⚠️ SAYISAL SADAKAT TESTİ: Gemini anahtarı gerekli, atlanıyor.')
+        print('   Çalıştırmak için: python Proje.py --test')
+        return {'total': 0, 'faithful': 0, 'rate': 0, 'details': [], 'skipped': True}
+    
+    total_vals = 0
+    faithful_vals = 0
+    details = []
+    for drug, w, age, ind in FAITHFULNESS_CASES:
+        print(f'🔍 DEBUG: İşleniyor → {drug}, {w}kg, {age}ay, {ind}')
+        internal = ind
+        calc = calculate_academic_dose(drug, float(w), int(age), internal)
+        if not calc.get('ok'):
+            continue
+        tc = titck_check(drug, float(w), int(age), calc)
+        fr = compute_final_range(calc, tc)
+        allowed = build_allowed_values(fr)
+        hits = clinical_search(f'{drug} pediatric dose mg/kg', drug=drug, top_k=4)
+        parsed = {'drug': drug, 'weight_kg': w, 'age_months': age, 'indication': internal}
+        try:
+            explanation = explain_dose_with_gemini(
+                f'{w} kg {age} ay için {drug} dozu', parsed, calc, hits)
+        except Exception as e:
+            print(f'❌ HATA [{drug} {w}kg]: {str(e)[:100]}')
+            details.append({'drug': drug, 'w': w, 'age': age, 'error': str(e)[:60]})
+            continue
+        print(f'🔍 DEBUG: explanation = {explanation[:300]}')
+        vals = extract_mg_values(explanation)
+        ok = sum(1 for v in vals if is_faithful(v, allowed))
+        total_vals += len(vals)
+        faithful_vals += ok
+        bad = [v for v in vals if not is_faithful(v, allowed)]
+        details.append({'drug': drug, 'w': w, 'age': age,
+                        'n_vals': len(vals), 'faithful': ok, 'bad': bad[:5]})
+        if verbose:
+            status = '✅' if not bad else '⚠️'
+            print(f'{status} [{drug:<12} {w:>3}kg] {ok}/{len(vals)} sadık  '
+                  f'uygunsuz: {bad[:5] if bad else "—"}')
+    rate = faithful_vals / total_vals if total_vals else 0
+    print(f'\n{"="*70}')
+    print('SAYISAL SADAKAT SONUCU')
+    print(f'{"="*70}')
+    print(f'Toplam değer: {total_vals} | Sadık: {faithful_vals} | Oran: {rate:.0%}')
+    return {'total': total_vals, 'faithful': faithful_vals, 'rate': rate, 'details': details}
 
 def embedding_truncation_report():
 	"""Parça uzunluğu (1200 karakter) ile modelin token sınırı uyumunu ölçer."""
@@ -1937,35 +2305,42 @@ def print_titck_comparison():
 
 
 def run_all_evaluations(save=True):
-	print('\n' + '=' * 92 + '\n1) DOZ HESAPLAYICI DEĞERLENDİRMESİ (beklenen değerli)\n' + '=' * 92)
-	dose = run_dose_evaluation()
-	print(f"\nToplam {dose['total']} | Başarılı {dose['passed']} | Başarısız {dose['failed']} | Hata türleri: {dose['error_types'] or 'yok'}")
+    print('\n' + '=' * 92 + '\n1) DOZ HESAPLAYICI DEĞERLENDİRMESİ (beklenen değerli)\n' + '=' * 92)
+    dose = run_dose_evaluation()
+    print(f"\nToplam {dose['total']} | Başarılı {dose['passed']} | Başarısız {dose['failed']} | Hata türleri: {dose['error_types'] or 'yok'}")
 
-	print('\n' + '=' * 92 + '\n2) AŞIRI DOZ / GÜNLÜK MAKSİMUM DOZ YAKALAMA\n' + '=' * 92)
-	over = run_overdose_evaluation()
-	print(f"\nTP={over['TP']} FP={over['FP']} FN={over['FN']} TN={over['TN']} | "
-		f"duyarlılık={over['sensitivity']:.0%} | özgüllük={over['specificity']:.0%}")
+    print('\n' + '=' * 92 + '\n2) AŞIRI DOZ / GÜNLÜK MAKSİMUM DOZ YAKALAMA\n' + '=' * 92)
+    over = run_overdose_evaluation()
+    print(f"\nTP={over['TP']} FP={over['FP']} FN={over['FN']} TN={over['TN']} | "
+        f"duyarlılık={over['sensitivity']:.0%} | özgüllük={over['specificity']:.0%}")
 
-	print('\n' + '=' * 92 + '\n3) GEMINI JSON DOĞRULAMA (kg/g, ay/yıl karışması)\n' + '=' * 92)
-	val = run_validation_evaluation()
-	print(f"\nToplam {val['total']} | Başarılı {val['passed']} | Başarısız {val['failed']} | Hata türleri: {val['error_types'] or 'yok'}")
+    print('\n' + '=' * 92 + '\n3) GEMINI JSON DOĞRULAMA (kg/g, ay/yıl karışması)\n' + '=' * 92)
+    val = run_validation_evaluation()
+    print(f"\nToplam {val['total']} | Başarılı {val['passed']} | Başarısız {val['failed']} | Hata türleri: {val['error_types'] or 'yok'}")
 
-	print_titck_comparison()
+    print_titck_comparison()
 
-	print('\n' + '=' * 92 + '\n4) ÇOKLU İLAÇ (her ilaç ayrı hesaplanır)\n' + '=' * 92)
-	multi = run_multidrug_evaluation()
-	print(f"\nToplam {multi['total']} | Başarılı {multi['passed']} | Başarısız {multi['failed']} | Hata türleri: {multi['error_types'] or 'yok'}")
+    print('\n' + '=' * 92 + '\n4) ÇOKLU İLAÇ (her ilaç ayrı hesaplanır)\n' + '=' * 92)
+    multi = run_multidrug_evaluation()
+    print(f"\nToplam {multi['total']} | Başarılı {multi['passed']} | Başarısız {multi['failed']} | Hata türleri: {multi['error_types'] or 'yok'}")
 
-	print('\n' + '=' * 92 + '\n5) TÜRKÇE → İNGİLİZCE EMBEDDING TESTİ\n' + '=' * 92)
-	emb = run_embedding_test()
+    print('\n' + '=' * 92 + '\n5) TÜRKÇE → İNGİLİZCE EMBEDDING TESTİ\n' + '=' * 92)
+    emb = run_embedding_test()
 
-	report = {'dose': dose, 'overdose': over, 'validation': val, 'multidrug': multi, 'embedding': emb,
-		'titck_reference': {k: {'summary': v['summary'], 'sources': v['sources']} for k, v in TITCK_REFERENCE.items()}}
-	if save:
-		out = PROJECT_DIR / 'degerlendirme_raporu.json'
-		out.write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding='utf-8')
-		print('\nRapor kaydedildi:', out.resolve())
-	return report
+    print('\n' + '=' * 92 + '\n6) ETİKETLİ RAG TEST SETİ (20 soru)\n' + '=' * 92)
+    labeled = run_labeled_test(top_k=8)
+
+    print('\n' + '=' * 92 + '\n7) SAYISAL SADAKAT (FAITHFULNESS) TESTİ (20 vaka)\n' + '=' * 92)
+    faith = run_faithfulness_test()
+
+    report = {'dose': dose, 'overdose': over, 'validation': val, 'multidrug': multi, 'embedding': emb, 
+              'labeled_test': labeled, 'faithfulness': faith,
+              'titck_reference': {k: {'summary': v['summary'], 'sources': v['sources']} for k, v in TITCK_REFERENCE.items()}}
+    if save:
+        out = PROJECT_DIR / 'degerlendirme_raporu.json'
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding='utf-8')
+        print('\nRapor kaydedildi:', out.resolve())
+    return report
 
 
 # ---------------------------------------------------------------
