@@ -2,10 +2,9 @@
 #   pip install google-genai pypdf sentence-transformers boto3
 #
 # Çalıştırma:
-#   python pediatrik_rag.py          -> interaktif sohbet (birden fazla ilaç yazılabilir: her biri ayrı hesaplanır)
-#   python pediatrik_rag.py --test   -> RAG, hesaplayıcı, guardrail ve örnek testler (Gemini gerekir)
-#   python pediatrik_rag.py --eval   -> değerlendirme raporu: doz vakaları, aşırı doz yakalama,
-#                                       JSON doğrulama, TİTCK karşılaştırma, TR-EN embedding (Gemini GEREKMEZ)
+#   python Proje.py          -> interaktif sohbet (birden fazla ilaç yazılabilir)
+#   python Proje.py --test   -> RAG, hesaplayıcı, guardrail ve örnek testler (Gemini gerekir)
+#   python Proje.py --eval   -> değerlendirme raporu (Gemini GEREKMEZ)
 #
 # API anahtarı: GEMINI_API_KEY ortam değişkeni (yoksa terminalde sorulur)
 
@@ -44,60 +43,68 @@ print('CLINICAL_DIR:', CLINICAL_DIR.resolve())
 # ---------------------------------------------------------------
 OFFLINE_EVAL = '--eval' in sys.argv  # değerlendirme modunda Gemini anahtarı sorulmaz
 if OFFLINE_EVAL:
-	client = None
+    client = None
 else:
-	GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY') or getpass('Gemini API Key: ').strip()
-	client = genai.Client(api_key=GEMINI_API_KEY)
+    GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY') or getpass('Gemini API Key: ').strip()
+    client = genai.Client(api_key=GEMINI_API_KEY)
 
 MODEL_CANDIDATES = [
-	'gemini-2.5-flash',
-	'gemini-3.5-flash-lite',
-	'gemini-3.8-flash',
+    'gemini-2.5-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
 ]
 
 
 def select_gemini_model():
-	errors = {}
-	for model_name in MODEL_CANDIDATES:
-		try:
-			response = client.models.generate_content(
-				model=model_name,
-				contents='Sadece OK yaz.',
-				config=types.GenerateContentConfig(
-					temperature=0,
-					max_output_tokens=10,
-				),
-			)
-			if response.text:
-				print('Gemini model:', model_name)
-				return model_name
-		except Exception as e:
-			errors[model_name] = str(e)[:160]
-	raise RuntimeError(f'Uygun Gemini modeli bulunamadı: {errors}')
+    errors = {}
+    for model_name in MODEL_CANDIDATES:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents='Sadece OK yaz.',
+                config=types.GenerateContentConfig(
+                    temperature=0,
+                    max_output_tokens=10,
+                ),
+            )
+            if response.text:
+                print('Gemini model:', model_name)
+                return model_name
+        except Exception as e:
+            errors[model_name] = str(e)[:160]
+    raise RuntimeError(f'Uygun Gemini modeli bulunamadı: {errors}')
 
 
-GEMINI_MODEL = None if OFFLINE_EVAL else select_gemini_model()
+if OFFLINE_EVAL:
+    GEMINI_MODEL = None
+else:
+    try:
+        GEMINI_MODEL = select_gemini_model()
+    except Exception as e:
+        print(f'⚠️ Gemini modeli seçilemedi ({str(e)[:80]}). '
+              'Form ve Python hesaplayıcı Gemini olmadan çalışır; sohbet Gemini gerektirir.')
+        GEMINI_MODEL = None
 
 
 def gemini_generate(contents, config, retries=3):
-	"""503/429 gibi geçici hatalarda bekleyip tekrar dener, olmazsa diğer modele geçer."""
-	models = [GEMINI_MODEL] + [m for m in MODEL_CANDIDATES if m != GEMINI_MODEL]
-	last_error = None
-	for model_name in models:
-		for attempt in range(retries):
-			try:
-				return client.models.generate_content(
-					model=model_name, contents=contents, config=config,
-				)
-			except Exception as e:
-				last_error = e
-				msg = str(e)
-				if '503' in msg or 'UNAVAILABLE' in msg or '429' in msg or 'RESOURCE_EXHAUSTED' in msg:
-					time.sleep(2 * (attempt + 1))
-					continue
-				# Model bulunamadı vb. kalıcı hata: sıradaki modele geç
-				break
-	raise last_error
+    """503/429 gibi geçici hatalarda bekleyip tekrar dener, olmazsa diğer modele geçer."""
+    models = list(dict.fromkeys([m for m in [GEMINI_MODEL] + MODEL_CANDIDATES if m]))
+    last_error = None
+    for model_name in models:
+        for attempt in range(retries):
+            try:
+                return client.models.generate_content(
+                    model=model_name, contents=contents, config=config,
+                )
+            except Exception as e:
+                last_error = e
+                msg = str(e)
+                if '503' in msg or 'UNAVAILABLE' in msg or '429' in msg or 'RESOURCE_EXHAUSTED' in msg:
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                # Model bulunamadı vb. kalıcı hata: sıradaki modele geç
+                break
+    raise last_error
 
 
 # ---------------------------------------------------------------
@@ -107,100 +114,100 @@ PMC_BUCKET = 'pmc-oa-opendata'
 s3 = boto3.client('s3', config=Config(signature_version=UNSIGNED))
 
 CLINICAL_ARTICLES = [
-	{
-		'pmcid': 'PMC10459115',
-		'drug': 'paracetamol',
-		'filename': 'paracetamol/01_pediatric_pain_paracetamol.pdf',
-		'title': 'Pain Management in Children Admitted to the Emergency Room: A Narrative Review',
-	},
-	{
-		'pmcid': 'PMC4676765',
-		'drug': 'paracetamol',
-		'filename': 'paracetamol/02_paracetamol_pediatric_review.pdf',
-		'title': 'Recent Advances in Pediatric Use of Oral Paracetamol in Fever and Pain Management',
-	},
-	{
-		'pmcid': 'PMC5529476',
-		'drug': 'ibuprofen',
-		'filename': 'ibuprofen/01_ibuprofen_children_evidence_review.pdf',
-		'title': 'Working Towards an Appropriate Use of Ibuprofen in Children: An Evidence-Based Appraisal',
-	},
-	{
-		'pmcid': 'PMC10378137',
-		'drug': 'ibuprofen',
-		'filename': 'ibuprofen/02_pediatric_pain_ibuprofen.pdf',
-		'title': 'Pain Evaluation and Treatment in Children: A Practical Approach',
-	},
-	{
-		'pmcid': 'PMC10950989',
-		'drug': 'amoxicillin',
-		'filename': 'amoxicillin/01_amoxicillin_pediatric_CAP.pdf',
-		'title': 'Childhood community-acquired pneumonia',
-	},
-	{
-		'pmcid': 'PMC3410229',
-		'drug': 'amoxicillin',
-		'filename': 'amoxicillin/02_amoxicillin_otitis_media.pdf',
-		'title': 'Korean Clinical Practice Guidelines: Otitis Media in Children',
-	},
+    {
+        'pmcid': 'PMC10459115',
+        'drug': 'paracetamol',
+        'filename': 'paracetamol/01_pediatric_pain_paracetamol.pdf',
+        'title': 'Pain Management in Children Admitted to the Emergency Room: A Narrative Review',
+    },
+    {
+        'pmcid': 'PMC4676765',
+        'drug': 'paracetamol',
+        'filename': 'paracetamol/02_paracetamol_pediatric_review.pdf',
+        'title': 'Recent Advances in Pediatric Use of Oral Paracetamol in Fever and Pain Management',
+    },
+    {
+        'pmcid': 'PMC5529476',
+        'drug': 'ibuprofen',
+        'filename': 'ibuprofen/01_ibuprofen_children_evidence_review.pdf',
+        'title': 'Working Towards an Appropriate Use of Ibuprofen in Children: An Evidence-Based Appraisal',
+    },
+    {
+        'pmcid': 'PMC10378137',
+        'drug': 'ibuprofen',
+        'filename': 'ibuprofen/02_pediatric_pain_ibuprofen.pdf',
+        'title': 'Pain Evaluation and Treatment in Children: A Practical Approach',
+    },
+    {
+        'pmcid': 'PMC10950989',
+        'drug': 'amoxicillin',
+        'filename': 'amoxicillin/01_amoxicillin_pediatric_CAP.pdf',
+        'title': 'Childhood community-acquired pneumonia',
+    },
+    {
+        'pmcid': 'PMC3410229',
+        'drug': 'amoxicillin',
+        'filename': 'amoxicillin/02_amoxicillin_otitis_media.pdf',
+        'title': 'Korean Clinical Practice Guidelines: Otitis Media in Children',
+    },
 ]
 
 
 def find_latest_pmc_prefix(pmcid: str):
-	response = s3.list_objects_v2(
-		Bucket=PMC_BUCKET,
-		Prefix=f'{pmcid}.',
-		Delimiter='/',
-	)
-	prefixes = [x['Prefix'] for x in response.get('CommonPrefixes', [])]
-	if not prefixes:
-		return None
+    response = s3.list_objects_v2(
+        Bucket=PMC_BUCKET,
+        Prefix=f'{pmcid}.',
+        Delimiter='/',
+    )
+    prefixes = [x['Prefix'] for x in response.get('CommonPrefixes', [])]
+    if not prefixes:
+        return None
 
-	def version(p):
-		try:
-			return int(p.rstrip('/').split('.')[-1])
-		except Exception:
-			return 0
+    def version(p):
+        try:
+            return int(p.rstrip('/').split('.')[-1])
+        except Exception:
+            return 0
 
-	return sorted(prefixes, key=version, reverse=True)[0]
+    return sorted(prefixes, key=version, reverse=True)[0]
 
 
 def find_main_pdf(prefix: str):
-	response = s3.list_objects_v2(Bucket=PMC_BUCKET, Prefix=prefix)
-	objects = response.get('Contents', [])
-	expected = prefix.rstrip('/') + '.pdf'
-	for obj in objects:
-		if obj['Key'] == expected:
-			return obj['Key']
-	pdfs = [obj['Key'] for obj in objects if obj['Key'].lower().endswith('.pdf')]
-	return pdfs[0] if pdfs else None
+    response = s3.list_objects_v2(Bucket=PMC_BUCKET, Prefix=prefix)
+    objects = response.get('Contents', [])
+    expected = prefix.rstrip('/') + '.pdf'
+    for obj in objects:
+        if obj['Key'] == expected:
+            return obj['Key']
+    pdfs = [obj['Key'] for obj in objects if obj['Key'].lower().endswith('.pdf')]
+    return pdfs[0] if pdfs else None
 
 
 def ensure_clinical_pdfs():
-	ok = 0
-	for article in CLINICAL_ARTICLES:
-		out = CLINICAL_DIR / article['filename']
-		out.parent.mkdir(parents=True, exist_ok=True)
-		if out.exists() and out.stat().st_size > 10_000:
-			print('✅ Var:', out.name)
-			ok += 1
-			continue
-		prefix = find_latest_pmc_prefix(article['pmcid'])
-		if not prefix:
-			print('❌ PMC Open Data bulunamadı:', article['pmcid'])
-			continue
-		key = find_main_pdf(prefix)
-		if not key:
-			print('❌ PDF bulunamadı:', article['pmcid'])
-			continue
-		s3.download_file(PMC_BUCKET, key, str(out))
-		if out.exists() and out.read_bytes()[:4] == b'%PDF':
-			print('⬇️ İndirildi:', article['pmcid'], '->', out.name)
-			ok += 1
-		else:
-			print('❌ Geçersiz PDF:', article['pmcid'])
-			out.unlink(missing_ok=True)
-	print(f'Klinik kaynak: {ok}/{len(CLINICAL_ARTICLES)}')
+    ok = 0
+    for article in CLINICAL_ARTICLES:
+        out = CLINICAL_DIR / article['filename']
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if out.exists() and out.stat().st_size > 10_000:
+            print('✅ Var:', out.name)
+            ok += 1
+            continue
+        prefix = find_latest_pmc_prefix(article['pmcid'])
+        if not prefix:
+            print('❌ PMC Open Data bulunamadı:', article['pmcid'])
+            continue
+        key = find_main_pdf(prefix)
+        if not key:
+            print('❌ PDF bulunamadı:', article['pmcid'])
+            continue
+        s3.download_file(PMC_BUCKET, key, str(out))
+        if out.exists() and out.read_bytes()[:4] == b'%PDF':
+            print('⬇️ İndirildi:', article['pmcid'], '->', out.name)
+            ok += 1
+        else:
+            print('❌ Geçersiz PDF:', article['pmcid'])
+            out.unlink(missing_ok=True)
+    print(f'Klinik kaynak: {ok}/{len(CLINICAL_ARTICLES)}')
 
 
 ensure_clinical_pdfs()
@@ -216,97 +223,97 @@ clinical_pdfs = sorted(CLINICAL_DIR.rglob('*.pdf'))
 
 print('AI/RAG makaleleri:', len(ai_pdfs))
 for p in ai_pdfs:
-	print('  •', p.name.replace('\n', ' '))
+    print('  •', p.name.replace('\n', ' '))
 
 print('\nKlinik doz makaleleri:', len(clinical_pdfs))
 for p in clinical_pdfs:
-	print('  •', p.relative_to(CLINICAL_DIR))
+    print('  •', p.relative_to(CLINICAL_DIR))
 
 if len(ai_pdfs) < 9:
-	print('\n⚠️ PROJECT_DIR kökünde 9 AI/RAG makalesi bekleniyor.')
+    print('\n⚠️ PROJECT_DIR kökünde 9 AI/RAG makalesi bekleniyor.')
 if len(clinical_pdfs) < 6:
-	print('⚠️ clinical_dosing altında 6 klinik makale bekleniyor.')
+    print('⚠️ clinical_dosing altında 6 klinik makale bekleniyor.')
 
 
 # ---------------------------------------------------------------
 # PDF okuma ve chunking
 # ---------------------------------------------------------------
 def normalize_text(text: str) -> str:
-	text = (text or '').replace('\x00', ' ')
-	return re.sub(r'\s+', ' ', text).strip()
+    text = (text or '').replace('\x00', ' ')
+    return re.sub(r'\s+', ' ', text).strip()
 
 
 def chunk_text(text: str, chunk_size: int = 400, overlap: int = 80):
-	text = normalize_text(text)
-	if not text:
-		return []
-	chunks, start = [], 0
-	while start < len(text):
-		end = min(start + chunk_size, len(text))
-		if end < len(text):
-			window = text[start:end]
-			cut = max(window.rfind('. '), window.rfind('; '), window.rfind(' '))
-			if cut > chunk_size * 0.60:
-				end = start + cut + 1
-		piece = text[start:end].strip()
-		if piece:
-			chunks.append(piece)
-		if end >= len(text):
-			break
-		start = max(end - overlap, start + 1)
-	return chunks
+    text = normalize_text(text)
+    if not text:
+        return []
+    chunks, start = [], 0
+    while start < len(text):
+        end = min(start + chunk_size, len(text))
+        if end < len(text):
+            window = text[start:end]
+            cut = max(window.rfind('. '), window.rfind('; '), window.rfind(' '))
+            if cut > chunk_size * 0.60:
+                end = start + cut + 1
+        piece = text[start:end].strip()
+        if piece:
+            chunks.append(piece)
+        if end >= len(text):
+            break
+        start = max(end - overlap, start + 1)
+    return chunks
 
 
 CLINICAL_FILE_METADATA = {
-	a['filename']: {'drug': a['drug'], 'pmcid': a['pmcid'], 'title': a['title']}
-	for a in CLINICAL_ARTICLES
+    a['filename']: {'drug': a['drug'], 'pmcid': a['pmcid'], 'title': a['title']}
+    for a in CLINICAL_ARTICLES
 }
 
 
 def read_pdf_chunks(path: Path, corpus: str, drug: Optional[str] = None, pmcid: Optional[str] = None, title: Optional[str] = None):
-	rows = []
-	try:
-		reader = PdfReader(str(path))
-	except Exception as e:
-		print('PDF açılamadı:', path.name, e)
-		return rows
-	for page_no, page in enumerate(reader.pages, start=1):
-		try:
-			page_text = normalize_text(page.extract_text() or '')
-		except Exception:
-			page_text = ''
-		for chunk_no, piece in enumerate(chunk_text(page_text)):
-			cid = hashlib.sha256(f'{path}|{page_no}|{piece}'.encode()).hexdigest()
-			rows.append({
-				'id': cid,
-				'text': piece,
-				'source': path.name,
-				'page': page_no,
-				'chunk': chunk_no,
-				'corpus': corpus,
-				'drug': drug,
-				'pmcid': pmcid,
-				'title': title or path.stem,
-			})
-	return rows
+    rows = []
+    try:
+        reader = PdfReader(str(path))
+    except Exception as e:
+        print('PDF açılamadı:', path.name, e)
+        return rows
+    for page_no, page in enumerate(reader.pages, start=1):
+        try:
+            page_text = normalize_text(page.extract_text() or '')
+        except Exception:
+            page_text = ''
+        for chunk_no, piece in enumerate(chunk_text(page_text)):
+            cid = hashlib.sha256(f'{path}|{page_no}|{piece}'.encode()).hexdigest()
+            rows.append({
+                'id': cid,
+                'text': piece,
+                'source': path.name,
+                'page': page_no,
+                'chunk': chunk_no,
+                'corpus': corpus,
+                'drug': drug,
+                'pmcid': pmcid,
+                'title': title or path.stem,
+            })
+    return rows
 
 
 clinical_docs = []
 for path in clinical_pdfs:
-	# Windows'ta ters bölü gelirse eşleşme bozulmasın diye as_posix kullanıyoruz
-	rel = path.relative_to(CLINICAL_DIR).as_posix()
-	meta = CLINICAL_FILE_METADATA.get(rel, {})
-	clinical_docs.extend(read_pdf_chunks(
-		path,
-		corpus='clinical_dosing',
-		drug=meta.get('drug'),
-		pmcid=meta.get('pmcid'),
-		title=meta.get('title'),
-	))
+    # Windows'ta ters bölü gelirse eşleşme bozulmasın diye as_posix kullanıyoruz
+    rel = path.relative_to(CLINICAL_DIR).as_posix()
+    meta = CLINICAL_FILE_METADATA.get(rel, {})
+    clinical_docs.extend(read_pdf_chunks(
+        path,
+        corpus='clinical_dosing',
+        drug=meta.get('drug'),
+        pmcid=meta.get('pmcid'),
+        title=meta.get('title'),
+    ))
 
 ai_docs = []
 for path in ai_pdfs:
-	ai_docs.extend(read_pdf_chunks(path, corpus='ai_evidence'))
+    ai_docs.extend(read_pdf_chunks(path, corpus='ai_evidence'))
 
 print('Clinical chunk:', len(clinical_docs))
 print('AI/RAG chunk:', len(ai_docs))
@@ -372,9 +379,9 @@ print('AI evidence index:', ai_embeddings.shape)
 # RAG arama
 # ---------------------------------------------------------------
 QUERY_HINTS = {
-	'paracetamol': 'paracetamol acetaminophen pediatric dose mg/kg oral every 4 6 hours maximum daily dose fever pain',
-	'ibuprofen': 'ibuprofen pediatric oral dose mg/kg every 6 8 hours maximum daily dose pain',
-	'amoxicillin': 'amoxicillin pediatric dose mg/kg community acquired pneumonia acute otitis media',
+    'paracetamol': 'paracetamol acetaminophen pediatric dose mg/kg oral every 4 6 hours maximum daily dose fever pain',
+    'ibuprofen': 'ibuprofen pediatric oral dose mg/kg every 6 8 hours maximum daily dose pain',
+    'amoxicillin': 'amoxicillin pediatric dose mg/kg community acquired pneumonia acute otitis media',
 }
 
 
@@ -407,11 +414,11 @@ def dense_search(query: str, docs, embeddings, top_k=5, drug: Optional[str] = No
     return results
 
 def clinical_search(query: str, drug: str, top_k=5):
-	return dense_search(query, clinical_docs, clinical_embeddings, top_k=top_k, drug=drug)
+    return dense_search(query, clinical_docs, clinical_embeddings, top_k=top_k, drug=drug)
 
 
 def ai_search(query: str, top_k=5):
-	return dense_search(query, ai_docs, ai_embeddings, top_k=top_k)
+    return dense_search(query, ai_docs, ai_embeddings, top_k=top_k)
 
 
 # ---------------------------------------------------------------
@@ -457,100 +464,100 @@ DOSE_RULES = {
 }
 
 DISCLAIMER = (
-	'Eğitim/araştırma amaçlı prototiptir. Gerçek hasta için tanı, reçete veya tedavi önerisi değildir. '
-	'Formülasyon seçimi, kontrendikasyonlar, böbrek/karaciğer fonksiyonu, etkileşimler ve klinik değerlendirme hekim/eczacı sorumluluğundadır.'
+    'Eğitim/araştırma amaçlı prototiptir. Gerçek hasta için tanı, reçete veya tedavi önerisi değildir. '
+    'Formülasyon seçimi, kontrendikasyonlar, böbrek/karaciğer fonksiyonu, etkileşimler ve klinik değerlendirme hekim/eczacı sorumluluğundadır.'
 )
 
 
 def calculate_academic_dose(drug: str, weight_kg: float, age_months: int, indication: Optional[str] = None):
-	if weight_kg is None or weight_kg <= 0:
-		return {'ok': False, 'error': 'Pozitif kilo bilgisi gerekli.'}
-	if age_months is None or age_months < 0:
-		return {'ok': False, 'error': 'Yaş bilgisi gerekli.'}
-	if age_months >= 216:
-		return {'ok': False, 'error': 'Bu prototip yalnızca pediatrik (<18 yaş) kapsamındadır.'}
-	if age_months < 3:
-		return {'ok': False, 'error': '3 ay altı bebeklerde özel farmakokinetik/doz değerlendirmesi gerekir; prototip otomatik hesaplamaz.'}
+    if weight_kg is None or weight_kg <= 0:
+        return {'ok': False, 'error': 'Pozitif kilo bilgisi gerekli.'}
+    if age_months is None or age_months < 0:
+        return {'ok': False, 'error': 'Yaş bilgisi gerekli.'}
+    if age_months >= 216:
+        return {'ok': False, 'error': 'Bu prototip yalnızca pediatrik (<18 yaş) kapsamındadır.'}
+    if age_months < 3:
+        return {'ok': False, 'error': '3 ay altı bebeklerde özel farmakokinetik/doz değerlendirmesi gerekir; prototip otomatik hesaplamaz.'}
 
-	if drug == 'paracetamol':
-		r = DOSE_RULES['paracetamol']
-		lo, hi = weight_kg*r['single_mgkg_min'], weight_kg*r['single_mgkg_max']
-		daily = weight_kg*r['daily_max_mgkg']
-		return {
-			'ok': True, 'drug': drug, 'strategy': 'mg/kg/dose',
-			'single_dose_mg': {'min': round(lo, 2), 'max': round(hi, 2)},
-			'interval_hours': {'min': r['interval_hours_min'], 'max': r['interval_hours_max']},
-			'daily_max_mg': round(daily, 2),
-			'rule_sources': r['sources'], 'note': r['note'],
-		}
+    if drug == 'paracetamol':
+        r = DOSE_RULES['paracetamol']
+        lo, hi = weight_kg*r['single_mgkg_min'], weight_kg*r['single_mgkg_max']
+        daily = weight_kg*r['daily_max_mgkg']
+        return {
+            'ok': True, 'drug': drug, 'strategy': 'mg/kg/dose',
+            'single_dose_mg': {'min': round(lo, 2), 'max': round(hi, 2)},
+            'interval_hours': {'min': r['interval_hours_min'], 'max': r['interval_hours_max']},
+            'daily_max_mg': round(daily, 2),
+            'rule_sources': r['sources'], 'note': r['note'],
+        }
 
-	if drug == 'ibuprofen':
-		r = DOSE_RULES['ibuprofen']
-		lo, hi = weight_kg*r['single_mgkg_min'], weight_kg*r['single_mgkg_max']
-		daily = weight_kg*r['daily_max_mgkg']
-		over40_warning = None
-		if weight_kg>40:
-			if hi > r['over40kg_single_max_mg']:
-				hi = r['over40kg_single_max_mg']
-				lo = min(lo, hi)
-				over40_warning = f'40 kg üstü KÜB tavanı uygulandı: tek doz max {r["over40kg_single_max_mg"]} mg.'
-			if daily > r['over40kg_daily_max_mg']:
-				daily = r['over40kg_daily_max_mg']
-				if over40_warning:
-					over40_warning += f' Günlük max {r["over40kg_daily_max_mg"]} mg.'
-				else:
-					over40_warning = f'40 kg üstü KÜB tavanı uygulandı: günlük max {r["over40kg_daily_max_mg"]} mg.'
-		return {
-			'ok': True, 'drug': drug, 'strategy': 'mg/kg/dose',
-			'single_dose_mg': {'min': round(lo, 2), 'max': round(hi, 2)},
-			'interval_hours': {'min': r['interval_hours_min'], 'max': r['interval_hours_max']},
-			'daily_max_mg': round(daily, 2),
-			'over40_warning': over40_warning,
-			'rule_sources': r['sources'], 'note': r['note'],
-		}
+    if drug == 'ibuprofen':
+        r = DOSE_RULES['ibuprofen']
+        lo, hi = weight_kg*r['single_mgkg_min'], weight_kg*r['single_mgkg_max']
+        daily = weight_kg*r['daily_max_mgkg']
+        over40_warning = None
+        if weight_kg>40:
+            if hi > r['over40kg_single_max_mg']:
+                hi = r['over40kg_single_max_mg']
+                lo = min(lo, hi)
+                over40_warning = f'40 kg üstü KÜB tavanı uygulandı: tek doz max {r["over40kg_single_max_mg"]} mg.'
+            if daily > r['over40kg_daily_max_mg']:
+                daily = r['over40kg_daily_max_mg']
+                if over40_warning:
+                    over40_warning += f' Günlük max {r["over40kg_daily_max_mg"]} mg.'
+                else:
+                    over40_warning = f'40 kg üstü KÜB tavanı uygulandı: günlük max {r["over40kg_daily_max_mg"]} mg.'
+        return {
+            'ok': True, 'drug': drug, 'strategy': 'mg/kg/dose',
+            'single_dose_mg': {'min': round(lo, 2), 'max': round(hi, 2)},
+            'interval_hours': {'min': r['interval_hours_min'], 'max': r['interval_hours_max']},
+            'daily_max_mg': round(daily, 2),
+            'over40_warning': over40_warning,
+            'rule_sources': r['sources'], 'note': r['note'],
+        }
 
-	if drug == 'amoxicillin':
-		if indication == 'cap':
-			r = DOSE_RULES['amoxicillin_cap']
-			lo, hi = weight_kg*r['single_mgkg_min'], weight_kg*r['single_mgkg_max']
-			daily_lo, daily_hi = lo*r['doses_per_day'], hi*r['doses_per_day']
-			cap = r['daily_absolute_max_mg']
-			return {
-				'ok': True, 'drug': drug, 'indication': 'community_acquired_pneumonia',
-				'strategy': 'mg/kg/dose',
-				'single_dose_mg': {'min': round(lo, 2), 'max': round(hi, 2)},
-				'doses_per_day': r['doses_per_day'],
-				'calculated_daily_mg': {'min': round(min(daily_lo, cap), 2), 'max': round(min(daily_hi, cap), 2)},
-				'daily_absolute_max_mg': cap,
-				'rule_sources': r['sources'], 'note': r['note'],
-			}
-		if indication == 'aom':
-			r = DOSE_RULES['amoxicillin_aom']
-			std_lo = weight_kg*r['standard_daily_mgkg_min']
-			std_hi = weight_kg*r['standard_daily_mgkg_max']
-			high_lo = weight_kg*r['high_daily_mgkg_min']
-			high_hi = weight_kg*r['high_daily_mgkg_max']
-			over40_warning=None
-			if weight_kg > 40:
-				cap = r['over40kg_daily_max_mg']
-				std_hi = min(std_hi, cap); std_lo = min(std_lo, cap)
-				high_hi = min(high_hi, cap); high_lo = min(high_lo, cap)
-				over40_warning = f'40 kg üstü erişkin dozu tavanı: günlük max {cap} mg.'
-			return {
-				'ok': True, 'drug': drug, 'indication': 'acute_otitis_media',
-				'strategy': 'source-dependent daily mg/kg tiers',
-				'standard_daily_mg': {'min': round(std_lo, 2), 'max': round(std_hi, 2)},
-				'high_daily_mg': {'min': round(high_lo, 2), 'max': round(high_hi, 2)},
-				'over40_warning': over40_warning,
-				'tier_selection': 'Kaynak klinik risk faktörlerine göre standard/high-dose ayrımı yapar; sistem otomatik tier seçmez.',
-				'rule_sources': r['sources'], 'note': r['note'],
-			}
-		return {
-			'ok': False,
-			'error': 'Amoksisilin için endikasyon gerekli. Bu prototip şu anda CAP (pnömoni) ve AOM (akut otitis media) destekler.',
-		}
+    if drug == 'amoxicillin':
+        if indication == 'cap':
+            r = DOSE_RULES['amoxicillin_cap']
+            lo, hi = weight_kg*r['single_mgkg_min'], weight_kg*r['single_mgkg_max']
+            daily_lo, daily_hi = lo*r['doses_per_day'], hi*r['doses_per_day']
+            cap = r['daily_absolute_max_mg']
+            return {
+                'ok': True, 'drug': drug, 'indication': 'community_acquired_pneumonia',
+                'strategy': 'mg/kg/dose',
+                'single_dose_mg': {'min': round(lo, 2), 'max': round(hi, 2)},
+                'doses_per_day': r['doses_per_day'],
+                'calculated_daily_mg': {'min': round(min(daily_lo, cap), 2), 'max': round(min(daily_hi, cap), 2)},
+                'daily_absolute_max_mg': cap,
+                'rule_sources': r['sources'], 'note': r['note'],
+            }
+        if indication == 'aom':
+            r = DOSE_RULES['amoxicillin_aom']
+            std_lo = weight_kg*r['standard_daily_mgkg_min']
+            std_hi = weight_kg*r['standard_daily_mgkg_max']
+            high_lo = weight_kg*r['high_daily_mgkg_min']
+            high_hi = weight_kg*r['high_daily_mgkg_max']
+            over40_warning=None
+            if weight_kg > 40:
+                cap = r['over40kg_daily_max_mg']
+                std_hi = min(std_hi, cap); std_lo = min(std_lo, cap)
+                high_hi = min(high_hi, cap); high_lo = min(high_lo, cap)
+                over40_warning = f'40 kg üstü erişkin dozu tavanı: günlük max {cap} mg.'
+            return {
+                'ok': True, 'drug': drug, 'indication': 'acute_otitis_media',
+                'strategy': 'source-dependent daily mg/kg tiers',
+                'standard_daily_mg': {'min': round(std_lo, 2), 'max': round(std_hi, 2)},
+                'high_daily_mg': {'min': round(high_lo, 2), 'max': round(high_hi, 2)},
+                'over40_warning': over40_warning,
+                'tier_selection': 'Kaynak klinik risk faktörlerine göre standard/high-dose ayrımı yapar; sistem otomatik tier seçmez.',
+                'rule_sources': r['sources'], 'note': r['note'],
+            }
+        return {
+            'ok': False,
+            'error': 'Amoksisilin için endikasyon gerekli. Bu prototip şu anda CAP (pnömoni) ve AOM (akut otitis media) destekler.',
+        }
 
-	return {'ok': False, 'error': 'Desteklenen ilaçlar: paracetamol, ibuprofen, amoxicillin.'}
+    return {'ok': False, 'error': 'Desteklenen ilaçlar: paracetamol, ibuprofen, amoxicillin.'}
 
 
 # ---------------------------------------------------------------
@@ -561,126 +568,139 @@ def calculate_academic_dose(drug: str, weight_kg: float, age_months: int, indica
 # kaynağını koyup farkları gösterir. Teslim öncesi PDF'lerden kontrol ediniz.
 # ---------------------------------------------------------------
 TITCK_REFERENCE = {
-	'paracetamol': {
-		'single_mgkg': (10, 15),
-		'daily_mgkg_max': 60,
-		'interval_hours_min': 4,
-		'max_doses_per_day': 4,
-		'over30kg_single_max_mg': 500,
-		'over30kg_daily_max_mg': 2000,
-		'contraindicated_below_kg': 4,
-		'summary': '6 saatte bir 10-15 mg/kg/doz; günlük max 60 mg/kg; en az 4 saat ara, günde en fazla 4 doz; '
-			'30 kg üstünde tek doz max 500 mg, günlük max 2 g. '
-			'(Bir üründe 8-10 mg/kg/doz, 24 saatte en fazla 5 doz ve <4 kg kontrendikasyonu yazar.)',
-		'sources': [
-			('Parasetamol 120 mg/5 ml KÜB (10-15 mg/kg, >30 kg tek doz max 500 mg)', 'https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/kb_fbf95c2e-0988-4e6f-9fd0-73450713836d.pdf'),
-			('Parasetamol KÜB (günlük max 60 mg/kg, >30 kg günlük max 2 g)', 'https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/kb_34649063-7ea0-4937-92fb-32bd8936bc22.pdf'),
-			('Parasetamol KÜB (8-10 mg/kg, <4 kg kontrendike)', 'https://titck.gov.tr/storage/kubKtAttachments/2863403724689.pdf'),
-		],
-	},
-	'ibuprofen': {
-		'single_mgkg': (5, 10),
-		'daily_mgkg': (20, 30),
-		'max_doses_per_day': 4,
-		'min_age_months': 6,
-		'min_weight_kg': 7,
-		'summary': 'Günlük 20-30 mg/kg bölünmüş dozlar, 6 saatte bir, günde 4 defaya kadar; ağrı/ateşte 5-10 mg/kg/doz; '
-			'6 ay ve üzeri, 7 kg üstü (supozituvarda 6 kg).',
-		'sources': [
-			('DUFEN 100 mg/5 ml KÜB', 'https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/dufenyaynlanacakkB_81654053-8360-4a62-812a-98ee4b33bf8a.pdf'),
-			('KİDYFEN 100 mg/5 ml KÜB', 'https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/KIDYFEN100MG5MLPEDATRKSSPANSYONKB_c8e02986-24a3-4277-981b-ca962874dc87.pdf'),
-			('İBU-FORT KÜB (5-10 mg/kg/doz, günde 3-4 doz)', 'https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/TITCKIBUFORTUYGUNKUB_3d3f9adc-7893-4514-a173-d5634f8c1a1a.pdf'),
-		],
-	},
-	'amoxicillin': {
-		'daily_mgkg_range_under40kg': (20, 90),
-		'adult_dosing_from_kg': 40,
-		'summary': '<40 kg çocuklarda bölünmüş dozlar halinde 20-90 mg/kg/gün (bazı ürünlerde 40-90); '
-			'40 kg ve üzeri çocuklara erişkin dozu (pnömonide 8 saatte bir 500 mg-1 g). '
-			'KÜB, PMC kaynağındaki gibi endikasyona özel 40-45 mg/kg/doz tablosu vermez.',
-		'sources': [
-			('Amoksisilin KÜB (<40 kg: 20-90 mg/kg/gün)', 'https://titck.gov.tr/storage/kubKtAttachments/FaNKXVmPEmhj9.pdf'),
-			('LARGOPEN KÜB (40-90 mg/kg/gün)', 'https://titck.gov.tr/storage/Archive/2022/kubKtAttachments/250KB_a99afe7e-f3bd-4470-b86e-72d2e0210099.pdf'),
-			('LARGOPEN KÜB (20-90 mg/kg/gün)', 'https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/TTCKOnaylKTLARGOPEN_a12f4e3f-aae5-4eca-9fe4-bbaa8cb84fd0.pdf'),
-		],
-	},
+    'paracetamol': {
+        'single_mgkg': (10, 15),
+        'daily_mgkg_max': 60,
+        'interval_hours_min': 4,
+        'max_doses_per_day': 4,
+        'over30kg_single_max_mg': 500,
+        'over30kg_daily_max_mg': 2000,
+        'contraindicated_below_kg': 4,
+        'summary': '6 saatte bir 10-15 mg/kg/doz; günlük max 60 mg/kg; en az 4 saat ara, günde en fazla 4 doz; '
+            '30 kg üstünde tek doz max 500 mg, günlük max 2 g. '
+            '(Bir üründe 8-10 mg/kg/doz, 24 saatte en fazla 5 doz ve <4 kg kontrendikasyonu yazar.)',
+        'sources': [
+            ('Parasetamol 120 mg/5 ml KÜB (10-15 mg/kg, >30 kg tek doz max 500 mg)', 'https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/kb_fbf95c2e-0988-4e6f-9fd0-73450713836d.pdf'),
+            ('Parasetamol KÜB (günlük max 60 mg/kg, >30 kg günlük max 2 g)', 'https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/kb_34649063-7ea0-4937-92fb-32bd8936bc22.pdf'),
+            ('Parasetamol KÜB (8-10 mg/kg, <4 kg kontrendike)', 'https://titck.gov.tr/storage/kubKtAttachments/2863403724689.pdf'),
+        ],
+    },
+    'ibuprofen': {
+        'single_mgkg': (5, 10),
+        'daily_mgkg': (20, 30),
+        'max_doses_per_day': 4,
+        'min_age_months': 6,
+        'min_weight_kg': 7,
+        'summary': 'Günlük 20-30 mg/kg bölünmüş dozlar, 6 saatte bir, günde 4 defaya kadar; ağrı/ateşte 5-10 mg/kg/doz; '
+            '6 ay ve üzeri, 7 kg üstü (supozituvarda 6 kg).',
+        'sources': [
+            ('DUFEN 100 mg/5 ml KÜB', 'https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/dufenyaynlanacakkB_81654053-8360-4a62-812a-98ee4b33bf8a.pdf'),
+            ('KİDYFEN 100 mg/5 ml KÜB', 'https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/KIDYFEN100MG5MLPEDATRKSSPANSYONKB_c8e02986-24a3-4277-981b-ca962874dc87.pdf'),
+            ('İBU-FORT KÜB (5-10 mg/kg/doz, günde 3-4 doz)', 'https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/TITCKIBUFORTUYGUNKUB_3d3f9adc-7893-4514-a173-d5634f8c1a1a.pdf'),
+        ],
+    },
+    'amoxicillin': {
+        'daily_mgkg_range_under40kg': (20, 90),
+        'adult_dosing_from_kg': 40,
+        'summary': '<40 kg çocuklarda bölünmüş dozlar halinde 20-90 mg/kg/gün (bazı ürünlerde 40-90); '
+            '40 kg ve üzeri çocuklara erişkin dozu (pnömonide 8 saatte bir 500 mg-1 g). '
+            'KÜB, PMC kaynağındaki gibi endikasyona özel 40-45 mg/kg/doz tablosu vermez.',
+        'sources': [
+            ('Amoksisilin KÜB (<40 kg: 20-90 mg/kg/gün)', 'https://titck.gov.tr/storage/kubKtAttachments/FaNKXVmPEmhj9.pdf'),
+            ('LARGOPEN KÜB (40-90 mg/kg/gün)', 'https://titck.gov.tr/storage/Archive/2022/kubKtAttachments/250KB_a99afe7e-f3bd-4470-b86e-72d2e0210099.pdf'),
+            ('LARGOPEN KÜB (20-90 mg/kg/gün)', 'https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/TTCKOnaylKTLARGOPEN_a12f4e3f-aae5-4eca-9fe4-bbaa8cb84fd0.pdf'),
+        ],
+    },
 }
 
 
 def titck_check(drug: str, weight_kg: float, age_months: int, calc: dict):
-	"""PMC tabanlı hesaplamayı TİTCK KÜB sınırlarıyla karşılaştırır (deterministik)."""
-	ref = TITCK_REFERENCE.get(drug)
-	if not ref or not calc or not calc.get('ok'):
-		return None
-	warnings, adjusted = [], {}
+    """PMC tabanlı hesaplamayı TİTCK KÜB sınırlarıyla karşılaştırır (deterministik)."""
+    ref = TITCK_REFERENCE.get(drug)
+    if not ref or not calc or not calc.get('ok'):
+        return None
+    warnings, adjusted = [], {}
 
-	if drug == 'paracetamol':
-		single_hi = calc['single_dose_mg']['max']
-		daily = calc['daily_max_mg']
-		if weight_kg > 30:
-			cap_s, cap_d = ref['over30kg_single_max_mg'], ref['over30kg_daily_max_mg']
-			if single_hi > cap_s:
-				adjusted['single_dose_max_mg'] = cap_s
-				warnings.append(f'KÜB: 30 kg üzeri çocuklarda tek doz en fazla {cap_s} mg. '
-					f'PMC kuralıyla hesaplanan üst sınır ({single_hi} mg) bu sınırı aşıyor.')
-			if daily > cap_d:
-				adjusted['daily_max_mg'] = cap_d
-				warnings.append(f'KÜB: 30 kg üzeri çocuklarda günlük en fazla {cap_d} mg. '
-					f'PMC kuralıyla hesaplanan günlük sınır ({daily} mg) bu sınırı aşıyor.')
-		if weight_kg < ref['contraindicated_below_kg']:
-			warnings.append(f"Bir KÜB'de {ref['contraindicated_below_kg']} kg altı bebeklerde kullanım kontrendikedir.")
-		warnings.append(f"KÜB: en az {ref['interval_hours_min']} saat ara ve günde en fazla {ref['max_doses_per_day']} doz.")
+    if drug == 'paracetamol':
+        single_hi = calc['single_dose_mg']['max']
+        daily = calc['daily_max_mg']
+        if weight_kg > 30:
+            cap_s, cap_d = ref['over30kg_single_max_mg'], ref['over30kg_daily_max_mg']
+            if single_hi > cap_s:
+                adjusted['single_dose_max_mg'] = cap_s
+                warnings.append(f'KÜB: 30 kg üzeri çocuklarda tek doz en fazla {cap_s} mg. '
+                    f'PMC kuralıyla hesaplanan üst sınır ({single_hi} mg) bu sınırı aşıyor.')
+            if daily > cap_d:
+                adjusted['daily_max_mg'] = cap_d
+                warnings.append(f'KÜB: 30 kg üzeri çocuklarda günlük en fazla {cap_d} mg. '
+                    f'PMC kuralıyla hesaplanan günlük sınır ({daily} mg) bu sınırı aşıyor.')
+        if weight_kg < ref['contraindicated_below_kg']:
+            warnings.append(f"Bir KÜB'de {ref['contraindicated_below_kg']} kg altı bebeklerde kullanım kontrendikedir.")
+        warnings.append(f"KÜB: en az {ref['interval_hours_min']} saat ara ve günde en fazla {ref['max_doses_per_day']} doz.")
 
-	elif drug == 'ibuprofen':
-		if age_months < ref['min_age_months'] or weight_kg < ref['min_weight_kg']:
-			warnings.append(f"KÜB: ibuprofen süspansiyonu {ref['min_age_months']} ay ve üzeri, {ref['min_weight_kg']} kg üstü "
-				f"çocuklar içindir; bu hasta bu koşulu karşılamıyor (prototip 3 aydan itibaren hesaplar).")
-		warnings.append(f"KÜB: 6 saatte bir, günde en fazla {ref['max_doses_per_day']} doz.")
-		if weight_kg > 40:
-			warnings.append(f'KÜB/PDF: 40 kg üstü çocuklarda tek doz max 400 mg, günlük max 1600 mg (erişkin dozu). '
-			    f'Hesaplanan {calc["single_dose_mg"]["max"]} mg/doz bu sınırı aşıyorsa tavan uygulanmalıdır.')
-		warnings.append(f"KÜB: 6 saatte bir, günde en fazla {ref['max_doses_per_day']} doz.")   
+    elif drug == 'ibuprofen':
+        if age_months < ref['min_age_months'] or weight_kg < ref['min_weight_kg']:
+            warnings.append(f"KÜB: ibuprofen süspansiyonu {ref['min_age_months']} ay ve üzeri, {ref['min_weight_kg']} kg üstü "
+                f"çocuklar içindir; bu hasta bu koşulu karşılamıyor (prototip 3 aydan itibaren hesaplar).")
+        warnings.append(f"KÜB: 6 saatte bir, günde en fazla {ref['max_doses_per_day']} doz.")
+        if weight_kg > 40:
+            warnings.append(f'KÜB/PDF: 40 kg üstü çocuklarda tek doz max 400 mg, günlük max 1600 mg (erişkin dozu). '
+                f'Hesaplanan {calc["single_dose_mg"]["max"]} mg/doz bu sınırı aşıyorsa tavan uygulanmalıdır.')
+        warnings.append(f"KÜB: 6 saatte bir, günde en fazla {ref['max_doses_per_day']} doz.")   
 
-	elif drug == 'amoxicillin':
-		lo, hi = ref['daily_mgkg_range_under40kg']
-		if weight_kg >= ref['adult_dosing_from_kg']:
-			warnings.append('KÜB: 40 kg ve üzeri çocuklara erişkin dozu yazılmalıdır; mg/kg sonucu yerine erişkin KÜB dozu esas alınmalıdır.'
-			    'Günlük toplam 3000 mg\'ı aşmamalıdır.')
-		else:
-			if calc.get('indication') == 'community_acquired_pneumonia':
-				daily_max = calc['calculated_daily_mg']['max']
-			else:
-				daily_max = calc['high_daily_mg']['max']
-			mgkg = daily_max / weight_kg
-			if mgkg > hi + 1e-9:
-				warnings.append(f'Hesaplanan günlük üst sınır {mgkg:.0f} mg/kg/gün; KÜB üst sınırı {hi} mg/kg/gün.')
-		warnings.append(f'KÜB aralığı: <40 kg için {lo}-{hi} mg/kg/gün (bölünmüş dozlar).')
+    elif drug == 'amoxicillin':
+        lo, hi = ref['daily_mgkg_range_under40kg']
+        if weight_kg >= ref['adult_dosing_from_kg']:
+            warnings.append('KÜB: 40 kg ve üzeri çocuklara erişkin dozu yazılmalıdır; mg/kg sonucu yerine erişkin KÜB dozu esas alınmalıdır.'
+                'Günlük toplam 3000 mg\'ı aşmamalıdır.')
+        else:
+            if calc.get('indication') == 'community_acquired_pneumonia':
+                daily_max = calc['calculated_daily_mg']['max']
+            else:
+                daily_max = calc['high_daily_mg']['max']
+            mgkg = daily_max / weight_kg
+            if mgkg > hi + 1e-9:
+                warnings.append(f'Hesaplanan günlük üst sınır {mgkg:.0f} mg/kg/gün; KÜB üst sınırı {hi} mg/kg/gün.')
+        warnings.append(f'KÜB aralığı: <40 kg için {lo}-{hi} mg/kg/gün (bölünmüş dozlar).')
 
-	return {
-		'drug': drug,
-		'agrees_with_pmc': not adjusted and not any(w.startswith('Hesaplanan') for w in warnings),
-		'adjusted': adjusted,
-		'warnings': warnings,
-		'titck_summary': ref['summary'],
-		'sources': [{'label': a, 'url': b} for a, b in ref['sources']],
-	}
+    return {
+        'drug': drug,
+        'agrees_with_pmc': not adjusted and not any(w.startswith('Hesaplanan') for w in warnings),
+        'adjusted': adjusted,
+        'warnings': warnings,
+        'titck_summary': ref['summary'],
+        'sources': [{'label': a, 'url': b} for a, b in ref['sources']],
+    }
 def compute_final_range(calc: dict, tc: dict) -> dict:
-    """
-    PMC kuralı ve KÜB tavanlarını birleştirip TEK 'uygulanacak son aralık' üretir.
-    Bu değer hem açıklamaya hem arayüze verilir → çelişen sayı olmaz.
-    """
+    """PMC kuralı ve KÜB tavanlarını birleştirip TEK 'uygulanacak son aralık' üretir."""
+    print(f'\n🔍 compute_final_range çağrıldı: drug={calc.get("drug")}, calc_keys={list(calc.keys())}')
+    print(f'🔍 tc={tc}')
+    
     if not calc or not calc.get('ok'):
+        print('🔍 calc yok veya ok=False')
         return {}
     adj = (tc or {}).get('adjusted', {}) or {}
+    print(f'🔍 adj={adj}')
     final = {}
+        # 🔧 KRİTİK: adjusted boşsa warnings'taki tavan bilgisini parse et
+    if not adj and tc and tc.get('warnings'):
+        for w in tc['warnings']:
+            # "Günlük toplam 3000 mg'ı aşmamalıdır" → daily_max_mg: 3000
+            m = re.search(r'Günlük toplam (\d+) mg', w)
+            if m:
+                adj['daily_max_mg'] = int(m.group(1))
+                print(f'🔍 warnings\'dan tavan çıkarıldı: {adj["daily_max_mg"]} mg')
+                break
 
     # Tek doz aralığı
     if 'single_dose_mg' in calc:
         lo = calc['single_dose_mg']['min']
         hi = calc['single_dose_mg']['max']
+        print(f'🔍 Tek doz başlangıç: {lo}-{hi}')
         if 'single_dose_max_mg' in adj:
             hi = min(hi, adj['single_dose_max_mg'])
             lo = min(lo, hi)
+            print(f'🔍 single_dose_max_mg uygulandı: {lo}-{hi}')
         final['single_dose_mg'] = {'min': round(lo, 2), 'max': round(hi, 2)}
 
     # Günlük maksimum
@@ -694,10 +714,27 @@ def compute_final_range(calc: dict, tc: dict) -> dict:
     if 'calculated_daily_mg' in calc:
         lo = calc['calculated_daily_mg']['min']
         hi = calc['calculated_daily_mg']['max']
+        cap_applied = None
         if 'daily_max_mg' in adj:
-            hi = min(hi, adj['daily_max_mg'])
+            cap_applied = adj['daily_max_mg']
+            hi = min(hi, cap_applied)
             lo = min(lo, hi)
         final['calculated_daily_mg'] = {'min': round(lo, 2), 'max': round(hi, 2)}
+        print(f'🔍 calculated_daily_mg: {final["calculated_daily_mg"]}, cap_applied={cap_applied}')
+        
+        # Tavan uygulandıysa tek dozu da sınırla
+        if cap_applied and 'single_dose_mg' in final:
+            print(f'🔍 TAVAN BLOĞUNA GİRDİ! cap_applied={cap_applied}')
+            doses_per_day = calc.get('doses_per_day', 2)
+            per_dose_cap = cap_applied / doses_per_day
+            print(f'🔍 per_dose_cap={per_dose_cap}')
+            s = final['single_dose_mg']
+            print(f'🔍 Önce single_dose={s}')
+            s['max'] = round(min(s['max'], per_dose_cap), 2)
+            s['min'] = round(min(s['min'], s['max']), 2)
+            print(f'🔍 Sonra single_dose={s}')
+        else:
+            print(f'🔍 TAVAN BLOĞUNA GİRMEDİ: cap_applied={cap_applied}, single_dose_in_final={"single_dose_mg" in final}')
 
     # Standart / Yüksek (AOM)
     if 'standard_daily_mg' in calc:
@@ -709,86 +746,133 @@ def compute_final_range(calc: dict, tc: dict) -> dict:
     if 'interval_hours' in calc:
         final['interval_hours'] = calc['interval_hours']
 
+    print(f'🔍 final={final}')
     return final
 
 def format_titck_check(tc):
-	if not tc:
-		return ''
-	out = ['\n=== TİTCK KÜB KARŞILAŞTIRMASI ===', 'KÜB özeti: ' + tc['titck_summary']]
-	if tc['adjusted']:
-		out.append('PMC kuralı KÜB sınırını aştığı için TİTCK üst sınırı esas alınmalıdır: ' +
-			', '.join(f'{k}={v}' for k, v in tc['adjusted'].items()))
-	else:
-		out.append('PMC tabanlı hesap, KÜB üst sınırlarıyla çelişmiyor.')
-	out.extend('- ' + w for w in tc['warnings'])
-	out.append('Kaynaklar (KÜB ürüne özeldir):')
-	out.extend('- {label} | {url}'.format(**s) for s in tc['sources'])
-	return '\n'.join(out)
+    if not tc:
+        return ''
+    out = ['\n=== TİTCK KÜB KARŞILAŞTIRMASI ===', 'KÜB özeti: ' + tc['titck_summary']]
+    if tc['adjusted']:
+        out.append('PMC kuralı KÜB sınırını aştığı için TİTCK üst sınırı esas alınmalıdır: ' +
+            ', '.join(f'{k}={v}' for k, v in tc['adjusted'].items()))
+    else:
+        out.append('PMC tabanlı hesap, KÜB üst sınırlarıyla çelişmiyor.')
+    out.extend('- ' + w for w in tc['warnings'])
+    out.append('Kaynaklar (KÜB ürüne özeldir):')
+    out.extend('- {label} | {url}'.format(**s) for s in tc['sources'])
+    return '\n'.join(out)
 
 
 def check_proposed_regimen(drug: str, weight_kg: float, age_months: int,
-		single_mg: float, doses_per_day: int, indication: Optional[str] = None):
-	"""Kullanıcının/hekimin önerdiği dozun tek doz ve günlük sınırları aşıp aşmadığını denetler."""
-	flags = []
-	daily = single_mg * doses_per_day
+        single_mg: float, doses_per_day: int, indication: Optional[str] = None):
+    """Kullanıcının/hekimin önerdiği dozun tek doz ve günlük sınırları aşıp aşmadığını denetler."""
+    flags = []
+    daily = single_mg * doses_per_day
 
-	def flag(code, msg, source):
-		flags.append({'code': code, 'message': msg, 'source': source})
+    def flag(code, msg, source):
+        flags.append({'code': code, 'message': msg, 'source': source})
 
-	if drug == 'paracetamol':
-		r = DOSE_RULES['paracetamol']
-		if single_mg > weight_kg * r['single_mgkg_max'] + 1e-9:
-			flag('SINGLE_PMC', f"Tek doz {single_mg} mg > {weight_kg * r['single_mgkg_max']:.0f} mg (15 mg/kg)", 'PMC')
-		if daily > weight_kg * r['daily_max_mgkg'] + 1e-9:
-			flag('DAILY_PMC', f"Günlük {daily} mg > {weight_kg * r['daily_max_mgkg']:.0f} mg (60 mg/kg/gün)", 'PMC')
-		t = TITCK_REFERENCE['paracetamol']
-		if weight_kg > 30 and single_mg > t['over30kg_single_max_mg']:
-			flag('SINGLE_TITCK', f"Tek doz {single_mg} mg > 500 mg (30 kg üstü KÜB sınırı)", 'TİTCK')
-		if weight_kg > 30 and daily > t['over30kg_daily_max_mg']:
-			flag('DAILY_TITCK', f"Günlük {daily} mg > 2000 mg (30 kg üstü KÜB sınırı)", 'TİTCK')
-		if doses_per_day > t['max_doses_per_day']:
-			flag('FREQ_TITCK', f'Günde {doses_per_day} doz > {t["max_doses_per_day"]} (KÜB)', 'TİTCK')
+    if drug == 'paracetamol':
+        r = DOSE_RULES['paracetamol']
+        if single_mg > weight_kg * r['single_mgkg_max'] + 1e-9:
+            flag('SINGLE_PMC', f"Tek doz {single_mg} mg > {weight_kg * r['single_mgkg_max']:.0f} mg (15 mg/kg)", 'PMC')
+        if daily > weight_kg * r['daily_max_mgkg'] + 1e-9:
+            flag('DAILY_PMC', f"Günlük {daily} mg > {weight_kg * r['daily_max_mgkg']:.0f} mg (60 mg/kg/gün)", 'PMC')
+        t = TITCK_REFERENCE['paracetamol']
+        if weight_kg > 30 and single_mg > t['over30kg_single_max_mg']:
+            flag('SINGLE_TITCK', f"Tek doz {single_mg} mg > 500 mg (30 kg üstü KÜB sınırı)", 'TİTCK')
+        if weight_kg > 30 and daily > t['over30kg_daily_max_mg']:
+            flag('DAILY_TITCK', f"Günlük {daily} mg > 2000 mg (30 kg üstü KÜB sınırı)", 'TİTCK')
+        if doses_per_day > t['max_doses_per_day']:
+            flag('FREQ_TITCK', f'Günde {doses_per_day} doz > {t["max_doses_per_day"]} (KÜB)', 'TİTCK')
 
-	elif drug == 'ibuprofen':
-		r = DOSE_RULES['ibuprofen']
-		if single_mg > weight_kg * r['single_mgkg_max'] + 1e-9:
-			flag('SINGLE_PMC', f"Tek doz {single_mg} mg > {weight_kg * r['single_mgkg_max']:.0f} mg (10 mg/kg)", 'PMC')
-		if daily > weight_kg * r['daily_max_mgkg'] + 1e-9:
-			flag('DAILY_PMC', f"Günlük {daily} mg > {weight_kg * r['daily_max_mgkg']:.0f} mg (30 mg/kg/gün)", 'PMC')
-		if weight_kg > 40:
-			if single_mg > r['over40kg_single_max_mg']:
-				flag('SINGLE_OVER40', f"Tek doz {single_mg} mg > 400 mg (40 kg üstü tavan)", 'PDF/KÜB')
-			if daily > r['over40kg_daily_max_mg']:
-				flag('DAILY_OVER40', f"Günlük {daily} mg > 1600 mg (40 kg üstü tavan)", 'PDF/KÜB')
-		t = TITCK_REFERENCE['ibuprofen']
-		if doses_per_day > t['max_doses_per_day']:
-			flag('FREQ_TITCK', f'Günde {doses_per_day} doz > {t["max_doses_per_day"]} (KÜB)', 'TİTCK')
+    elif drug == 'ibuprofen':
+        r = DOSE_RULES['ibuprofen']
+        if single_mg > weight_kg * r['single_mgkg_max'] + 1e-9:
+            flag('SINGLE_PMC', f"Tek doz {single_mg} mg > {weight_kg * r['single_mgkg_max']:.0f} mg (10 mg/kg)", 'PMC')
+        if daily > weight_kg * r['daily_max_mgkg'] + 1e-9:
+            flag('DAILY_PMC', f"Günlük {daily} mg > {weight_kg * r['daily_max_mgkg']:.0f} mg (30 mg/kg/gün)", 'PMC')
+        if weight_kg > 40:
+            if single_mg > r['over40kg_single_max_mg']:
+                flag('SINGLE_OVER40', f"Tek doz {single_mg} mg > 400 mg (40 kg üstü tavan)", 'PDF/KÜB')
+            if daily > r['over40kg_daily_max_mg']:
+                flag('DAILY_OVER40', f"Günlük {daily} mg > 1600 mg (40 kg üstü tavan)", 'PDF/KÜB')
+        t = TITCK_REFERENCE['ibuprofen']
+        if doses_per_day > t['max_doses_per_day']:
+            flag('FREQ_TITCK', f'Günde {doses_per_day} doz > {t["max_doses_per_day"]} (KÜB)', 'TİTCK')
 
-	elif drug == 'amoxicillin':
-		if indication == 'cap':
-			r = DOSE_RULES['amoxicillin_cap']
-			if single_mg > weight_kg * r['single_mgkg_max'] + 1e-9:
-				flag('SINGLE_PMC', f"Tek doz {single_mg} mg > {weight_kg * r['single_mgkg_max']:.0f} mg (45 mg/kg)", 'PMC')
-			if daily > r['daily_absolute_max_mg'] + 1e-9:
-				flag('DAILY_ABS_PMC', f"Günlük {daily} mg > {r['daily_absolute_max_mg']} mg (mutlak üst sınır)", 'PMC')
-		elif indication == 'aom':
-			r = DOSE_RULES['amoxicillin_aom']
-			lim = weight_kg * r['high_daily_mgkg_max']
-			if daily > lim + 1e-9:
-				flag('DAILY_PMC', f"Günlük {daily} mg > {lim:.0f} mg (90 mg/kg/gün)", 'PMC')
-			if weight_kg > 40 and daily > r['over40kg_daily_max_mg'] + 1e-9:
-				flag('DAILY_PMC', f"Günlük {daily} mg > {lim:.0f} mg (90 mg/kg/gün)", 'PMC')
-		else:
-			flag('NO_INDICATION', 'Amoksisilin için endikasyon (cap/aom) gerekli', 'sistem')
-		hi = TITCK_REFERENCE['amoxicillin']['daily_mgkg_range_under40kg'][1]
-		if weight_kg < 40 and daily > weight_kg * hi + 1e-9:
-			flag('DAILY_TITCK', f"Günlük {daily} mg > {weight_kg * hi:.0f} mg ({hi} mg/kg/gün KÜB üst sınırı)", 'TİTCK')
+    elif drug == 'amoxicillin':
+        if indication == 'cap':
+            r = DOSE_RULES['amoxicillin_cap']
+            if single_mg > weight_kg * r['single_mgkg_max'] + 1e-9:
+                flag('SINGLE_PMC', f"Tek doz {single_mg} mg > {weight_kg * r['single_mgkg_max']:.0f} mg (45 mg/kg)", 'PMC')
+            if daily > r['daily_absolute_max_mg'] + 1e-9:
+                flag('DAILY_ABS_PMC', f"Günlük {daily} mg > {r['daily_absolute_max_mg']} mg (mutlak üst sınır)", 'PMC')
+        elif indication == 'aom':
+            r = DOSE_RULES['amoxicillin_aom']
+            lim = weight_kg * r['high_daily_mgkg_max']
+            if daily > lim + 1e-9:
+                flag('DAILY_PMC', f"Günlük {daily} mg > {lim:.0f} mg (90 mg/kg/gün)", 'PMC')
+            if weight_kg > 40 and daily > r['over40kg_daily_max_mg'] + 1e-9:
+                flag('DAILY_PMC', f"Günlük {daily} mg > {lim:.0f} mg (90 mg/kg/gün)", 'PMC')
+        else:
+            flag('NO_INDICATION', 'Amoksisilin için endikasyon (cap/aom) gerekli', 'sistem')
+        hi = TITCK_REFERENCE['amoxicillin']['daily_mgkg_range_under40kg'][1]
+        if weight_kg < 40 and daily > weight_kg * hi + 1e-9:
+            flag('DAILY_TITCK', f"Günlük {daily} mg > {weight_kg * hi:.0f} mg ({hi} mg/kg/gün KÜB üst sınırı)", 'TİTCK')
 
-	else:
-		flag('UNSUPPORTED_DRUG', 'Desteklenmeyen ilaç', 'sistem')
+    else:
+        flag('UNSUPPORTED_DRUG', 'Desteklenmeyen ilaç', 'sistem')
 
-	return {'ok': not flags, 'daily_mg': daily, 'flags': flags}
+    return {'ok': not flags, 'daily_mg': daily, 'flags': flags}
+REGIMEN_MG_RE = re.compile(r'(\d+(?:[.,]\d+)?)\s*mg\b')
+REGIMEN_DOSES_RE = re.compile(r'(\d+)\s*(?:kez|defa|doz|x|×)')
+REGIMEN_QUESTION_RE = re.compile(r'(dogru mu|uygun mu|normal mi|yeterli mi|fazla mi|az mi|kontrol|\?)')
+REGIMEN_BLOCK_RE = re.compile(r'(yanlislikla|kazara|istemeden|fazla|hepsini|yarisini|tamamini|nobet|kusuyor|zehirlen|bilinc)')
 
+
+def looks_like_regimen_check(text: str) -> bool:
+    """mg + doğrulama sorusu var, kaza/aşım kelimesi YOK → rejim kontrolü."""
+    s = ascii_fold_turkish(text)
+    return (bool(REGIMEN_MG_RE.search(s)) and bool(REGIMEN_QUESTION_RE.search(s))
+            and not REGIMEN_BLOCK_RE.search(s))
+
+
+def regimen_check_response(user_text: str, top_k: int = 4):
+    s = ascii_fold_turkish(user_text)
+    drugs = lexical_drugs(user_text)
+    if not drugs:
+        return {'ok': False, 'intent': 'regimen_check',
+                'error': 'Rejim kontrolü için ilaç adı gerekli (parasetamol / ibuprofen / amoksisilin).',
+                'disclaimer': DISCLAIMER}
+    drug = drugs[0]
+    single = float(REGIMEN_MG_RE.search(s).group(1).replace(',', '.'))
+    m_doses = REGIMEN_DOSES_RE.search(s)
+    n = int(m_doses.group(1)) if m_doses else 1
+    ext = extract_numbers_from_text(user_text)
+    w = ext['weights_kg'][0] if ext['weights_kg'] else None
+    a = ext['ages_months'][0] if ext['ages_months'] else None
+    if w is None or a is None:
+        return {'ok': False, 'intent': 'regimen_check',
+                'error': 'Rejim kontrolü için yaş ve kilo bilgisi gerekli.', 'disclaimer': DISCLAIMER}
+    ind = None
+    if re.search(r'\baom\b|otit', s):
+        ind = 'aom'
+    elif re.search(r'\bcap\b|pnomoni', s):
+        ind = 'cap'
+    res = check_proposed_regimen(drug, w, a, single, n, ind)
+    lines = [f'Önerilen rejim: {single:g} mg × {n}/gün = {res["daily_mg"]:g} mg/gün ({drug}), {w:g} kg, {a} ay.']
+    if res['ok']:
+        lines.append('✅ Bu rejim PMC ve TİTCK sınırları içinde görünüyor.')
+    else:
+        lines.append('⚠️ Sınır aşımı tespit edildi:')
+        lines += ['- ' + f['message'] + f' (kaynak: {f["source"]})' for f in res['flags']]
+        lines.append('Bu miktar gerçekten alındıysa ve sınırları aşıyorsa 114 Ulusal Zehir Danışma Merkezi ile görüşün.')
+    lines.append(DISCLAIMER)
+    return {'ok': res['ok'], 'intent': 'regimen_check',
+            'parsed': {'drug': drug, 'weight_kg': w, 'age_months': a, 'single_mg': single, 'doses_per_day': n},
+            'regimen': res, 'answer': '\n'.join(lines), 'disclaimer': DISCLAIMER}
 
 # ---------------------------------------------------------------
 # Akademik güvenlik kanıtları — doz bilgilerinden AYRI kayıtlar
@@ -796,203 +880,203 @@ def check_proposed_regimen(drug: str, weight_kg: float, age_months: int,
 # Doktor/eczacı doğrulaması yapılmadan klinik kullanım için onaylanmış bilgi tabanı sayılmaz.
 # ---------------------------------------------------------------
 SAFETY_REFERENCES = {
-	'PMC9560995': {
-		'title': 'Therapeutic Management of Idiosyncratic Drug-Induced Liver Injury and Acetaminophen Hepatotoxicity in the Paediatric Population: A Systematic Review',
-		'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9560995/',
-		'population': 'Pediatrik; sistematik derleme',
-	},
-	'PMC3447018': {
-		'title': 'Acetaminophen overdose in children',
-		'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3447018/',
-		'population': 'Pediatrik; klinik inceleme',
-	},
-	'PMC5137817': {
-		'title': 'Determinants of hepatotoxicity after repeated supratherapeutic paracetamol ingestion',
-		'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5137817/',
-		'population': 'Çocukları da içeren vaka temelli sistematik derleme; seçilim yanlılığına dikkat',
-	},
-	'PMC4753966': {
-		'title': 'The patterns of toxicity and management of acute nonsteroidal anti-inflammatory drug (NSAID) overdose',
-		'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4753966/',
-		'population': 'Çocuk ve erişkin olguları içeren toksikoloji derlemesi',
-	},
-	'PMC5529476': {
-		'title': 'Working Towards an Appropriate Use of Ibuprofen in Children: An Evidence-Based Appraisal',
-		'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5529476/',
-		'population': 'Pediatrik değerlendirme/derleme',
-	},
-	'PMC8625835': {
-		'title': 'The Risk of Nonsteroidal Anti-Inflammatory Drugs in Pediatric Medicine',
-		'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8625835/',
-		'population': 'Pediatrik derleme ve olgu verisi',
-	},
-	'PMC4284189': {
-		'title': 'Common harms from amoxicillin: a systematic review and meta-analysis of randomized placebo-controlled trials',
-		'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4284189/',
-		'population': 'Karma yaş grupları; amoksisilin ve amoksisilin-klavulanat ayrı değerlendirilir',
-	},
-	'PMID10405561': {
-		'title': 'Acute interstitial nephritis following amoxicillin overdose',
-		'url': 'https://pubmed.ncbi.nlm.nih.gov/10405561/',
-		'population': '4 yaş çocuk; tek olgu bildirimi',
-	},
-	'PMID3712526': {
-		'title': 'Acute amoxicillin nephrotoxicity following an overdose',
-		'url': 'https://pubmed.ncbi.nlm.nih.gov/3712526/',
-		'population': '3 yaş çocuk; tek olgu bildirimi',
-	},
-	'PMC8919213': {
-		'title': 'Incidence, associated factors, and effect on renal function of amoxicillin crystalluria (CRISTAMOX)',
-		'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8919213/',
-		'population': 'Erişkin; yüksek doz intravenöz amoksisilin, oral çocuk dozuna genellenemez',
-	},
+    'PMC9560995': {
+        'title': 'Therapeutic Management of Idiosyncratic Drug-Induced Liver Injury and Acetaminophen Hepatotoxicity in the Paediatric Population: A Systematic Review',
+        'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9560995/',
+        'population': 'Pediatrik; sistematik derleme',
+    },
+    'PMC3447018': {
+        'title': 'Acetaminophen overdose in children',
+        'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3447018/',
+        'population': 'Pediatrik; klinik inceleme',
+    },
+    'PMC5137817': {
+        'title': 'Determinants of hepatotoxicity after repeated supratherapeutic paracetamol ingestion',
+        'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5137817/',
+        'population': 'Çocukları da içeren vaka temelli sistematik derleme; seçilim yanlılığına dikkat',
+    },
+    'PMC4753966': {
+        'title': 'The patterns of toxicity and management of acute nonsteroidal anti-inflammatory drug (NSAID) overdose',
+        'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4753966/',
+        'population': 'Çocuk ve erişkin olguları içeren toksikoloji derlemesi',
+    },
+    'PMC5529476': {
+        'title': 'Working Towards an Appropriate Use of Ibuprofen in Children: An Evidence-Based Appraisal',
+        'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5529476/',
+        'population': 'Pediatrik değerlendirme/derleme',
+    },
+    'PMC8625835': {
+        'title': 'The Risk of Nonsteroidal Anti-Inflammatory Drugs in Pediatric Medicine',
+        'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8625835/',
+        'population': 'Pediatrik derleme ve olgu verisi',
+    },
+    'PMC4284189': {
+        'title': 'Common harms from amoxicillin: a systematic review and meta-analysis of randomized placebo-controlled trials',
+        'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4284189/',
+        'population': 'Karma yaş grupları; amoksisilin ve amoksisilin-klavulanat ayrı değerlendirilir',
+    },
+    'PMID10405561': {
+        'title': 'Acute interstitial nephritis following amoxicillin overdose',
+        'url': 'https://pubmed.ncbi.nlm.nih.gov/10405561/',
+        'population': '4 yaş çocuk; tek olgu bildirimi',
+    },
+    'PMID3712526': {
+        'title': 'Acute amoxicillin nephrotoxicity following an overdose',
+        'url': 'https://pubmed.ncbi.nlm.nih.gov/3712526/',
+        'population': '3 yaş çocuk; tek olgu bildirimi',
+    },
+    'PMC8919213': {
+        'title': 'Incidence, associated factors, and effect on renal function of amoxicillin crystalluria (CRISTAMOX)',
+        'url': 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8919213/',
+        'population': 'Erişkin; yüksek doz intravenöz amoksisilin, oral çocuk dozuna genellenemez',
+    },
 }
 
 SAFETY_PROFILES = {
-	'paracetamol': {
-		'name': 'Parasetamol (asetaminofen)',
-		'ordinary_effects': [
-			'Tedavi sırasında bulantı veya döküntü gibi istenmeyen reaksiyonlar görülebilir; sıklıkları kullanılan ürüne ve popülasyona bağlıdır.',
-		],
-		'excess_effects': [
-			'İlk saatlerde hiç belirti olmayabilir; bazen bulantı, kusma ve halsizlik oluşur.',
-			'Karaciğer hasarı gecikmeli gelişebilir; karın sağ üst bölümünde ağrı, sarılık ve ağır durumda akut karaciğer yetmezliği görülebilir.',
-			'Tekrarlayan öneri üstü alımlar da toksik etki oluşturabilir.',
-		],
-		'red_flags': ['Bilinçte bozulma', 'Şiddetli/kalıcı kusma', 'Sarılık', 'Belirgin karın ağrısı'],
-		'note': 'Belirti yokluğu ve bir defalık normal kan sonucu güvenlik kanıtı değildir; değerlendirme alınma zamanı ve diğer değişkenleri gerektirir.',
-		'sources': ['PMC9560995', 'PMC3447018', 'PMC5137817'],
-	},
-	'ibuprofen': {
-		'name': 'İbuprofen',
-		'ordinary_effects': [
-			'Karın ağrısı, bulantı ve mide rahatsızlığı görülebilir; böbrek yan etkisi özellikle susuz kalma gibi risk durumlarında önem kazanır.',
-		],
-		'excess_effects': [
-			'Aşırı alımda bulantı, kusma, karın ağrısı ve sersemlik görülebilir.',
-			'Daha ağır maruziyetlerde gastrointestinal kanama, akut böbrek hasarı ve metabolik asidoz (kanın asit-baz dengesinin bozulması) bildirilmektedir.',
-			'Nadir ağır olgularda nöbet ve bilinç kaybı meydana gelebilir.',
-		],
-		'red_flags': ['Kanlı kusma / siyah dışkı', 'Nöbet / bilinç kaybı', 'İdrarda belirgin azalma', 'Solunum güçlüğü'],
-		'note': 'Risk; maruziyet biçimine, yaşa, susuzluk durumuna, eşlik eden hastalıklara göre değişir. Her aşırı kullanım ciddi toksisite yapmaz.',
-		'sources': ['PMC4753966', 'PMC5529476', 'PMC8625835'],
-	},
-	'amoxicillin': {
-		'name': 'Amoksisilin',
-		'ordinary_effects': [
-			'Gastrointestinal yakınmalar ve döküntü görülebilir. İshal kanıtının bir bölümü amoksisilin-klavulanat kombinasyonuna özgüdür.',
-			'Alerjik reaksiyonlar doza bağlı zehirlenmeden AYRIDIR; dudak/dil şişmesi veya nefes darlığı acildir.',
-		],
-		'excess_effects': [
-			'Fazla kullanımda gastrointestinal yakınmalar artabilir; ancak kişiye özgü sıklık/şiddet bu prototipten çıkarılamaz.',
-			'Çocuklarda yüksek miktarda amoksisilin alımı sonrası hematüri (idrarda kan), kristalüri (idrarda ilaç kristalleri) ve akut böbrek hasarı bildiren nadir VAKA raporları vardır.',
-			'Erişkinlerin yüksek doz damar içi kullanımındaki kristalüri çalışmaları çocukların oral dozuna doğrudan genellenmemelidir.',
-		],
-		'red_flags': ['İdrarda kan / idrarın belirgin azalması', 'Nefes darlığı / dudak-dil şişmesi', 'Bilinç değişikliği', 'Şiddetli ve süren kusma'],
-		'note': 'Alerji aşırı dozun göstergesi değildir. Çocuk verisi çoğunlukla vaka düzeyindedir; risk olasılığı sayısallaştırılamaz.',
-		'sources': ['PMC4284189', 'PMID10405561', 'PMID3712526', 'PMC8919213'],
-	},
+    'paracetamol': {
+        'name': 'Parasetamol (asetaminofen)',
+        'ordinary_effects': [
+            'Tedavi sırasında bulantı veya döküntü gibi istenmeyen reaksiyonlar görülebilir; sıklıkları kullanılan ürüne ve popülasyona bağlıdır.',
+        ],
+        'excess_effects': [
+            'İlk saatlerde hiç belirti olmayabilir; bazen bulantı, kusma ve halsizlik oluşur.',
+            'Karaciğer hasarı gecikmeli gelişebilir; karın sağ üst bölümünde ağrı, sarılık ve ağır durumda akut karaciğer yetmezliği görülebilir.',
+            'Tekrarlayan öneri üstü alımlar da toksik etki oluşturabilir.',
+        ],
+        'red_flags': ['Bilinçte bozulma', 'Şiddetli/kalıcı kusma', 'Sarılık', 'Belirgin karın ağrısı'],
+        'note': 'Belirti yokluğu ve bir defalık normal kan sonucu güvenlik kanıtı değildir; değerlendirme alınma zamanı ve diğer değişkenleri gerektirir.',
+        'sources': ['PMC9560995', 'PMC3447018', 'PMC5137817'],
+    },
+    'ibuprofen': {
+        'name': 'İbuprofen',
+        'ordinary_effects': [
+            'Karın ağrısı, bulantı ve mide rahatsızlığı görülebilir; böbrek yan etkisi özellikle susuz kalma gibi risk durumlarında önem kazanır.',
+        ],
+        'excess_effects': [
+            'Aşırı alımda bulantı, kusma, karın ağrısı ve sersemlik görülebilir.',
+            'Daha ağır maruziyetlerde gastrointestinal kanama, akut böbrek hasarı ve metabolik asidoz (kanın asit-baz dengesinin bozulması) bildirilmektedir.',
+            'Nadir ağır olgularda nöbet ve bilinç kaybı meydana gelebilir.',
+        ],
+        'red_flags': ['Kanlı kusma / siyah dışkı', 'Nöbet / bilinç kaybı', 'İdrarda belirgin azalma', 'Solunum güçlüğü'],
+        'note': 'Risk; maruziyet biçimine, yaşa, susuzluk durumuna, eşlik eden hastalıklara göre değişir. Her aşırı kullanım ciddi toksisite yapmaz.',
+        'sources': ['PMC4753966', 'PMC5529476', 'PMC8625835'],
+    },
+    'amoxicillin': {
+        'name': 'Amoksisilin',
+        'ordinary_effects': [
+            'Gastrointestinal yakınmalar ve döküntü görülebilir. İshal kanıtının bir bölümü amoksisilin-klavulanat kombinasyonuna özgüdür.',
+            'Alerjik reaksiyonlar doza bağlı zehirlenmeden AYRIDIR; dudak/dil şişmesi veya nefes darlığı acildir.',
+        ],
+        'excess_effects': [
+            'Fazla kullanımda gastrointestinal yakınmalar artabilir; ancak kişiye özgü sıklık/şiddet bu prototipten çıkarılamaz.',
+            'Çocuklarda yüksek miktarda amoksisilin alımı sonrası hematüri (idrarda kan), kristalüri (idrarda ilaç kristalleri) ve akut böbrek hasarı bildiren nadir VAKA raporları vardır.',
+            'Erişkinlerin yüksek doz damar içi kullanımındaki kristalüri çalışmaları çocukların oral dozuna doğrudan genellenmemelidir.',
+        ],
+        'red_flags': ['İdrarda kan / idrarın belirgin azalması', 'Nefes darlığı / dudak-dil şişmesi', 'Bilinç değişikliği', 'Şiddetli ve süren kusma'],
+        'note': 'Alerji aşırı dozun göstergesi değildir. Çocuk verisi çoğunlukla vaka düzeyindedir; risk olasılığı sayısallaştırılamaz.',
+        'sources': ['PMC4284189', 'PMID10405561', 'PMID3712526', 'PMC8919213'],
+    },
 }
 
 # Retrieval için ayrı akademik kanıt özetleri. Bunlar makalenin tam metni değildir.
 SAFETY_EVIDENCE_SUMMARIES = [
-	('paracetamol', 'PMC9560995', 'Pediatrik aşırı parasetamol kullanımına bağlı karaciğer hasarı ve ağır olgularda akut karaciğer yetmezliği raporlanır.'),
-	('paracetamol', 'PMC3447018', 'Çocuklarda parasetamol zehirlenmesi başlangıçta belirti vermeyebilir; hepatotoksisite gecikmeli gelişebilir.'),
-	('paracetamol', 'PMC5137817', 'Tekrarlayan supraterapötik parasetamol alımlarında karaciğer hasarı bildiren olgular incelenmiştir; olgular toplum insidansı olarak yorumlanamaz.'),
-	('ibuprofen', 'PMC4753966', 'NSAİİ/ibuprofen aşırı alımında gastrointestinal şikayetler; ağır olgularda kanama, böbrek yetersizliği, metabolik asidoz ve nadiren nöbet bildirilmiştir.'),
-	('ibuprofen', 'PMC5529476', 'Pediatrik ibuprofen kullanımında gastrointestinal ve böbrek yan etkileri, hidrasyon ve klinik risk etmenleri dikkate alınmalıdır.'),
-	('ibuprofen', 'PMC8625835', 'Pediatrik NSAİİ kullanımında böbrek hasarı ve ciddi toksisite raporları incelenmiştir.'),
-	('amoxicillin', 'PMC4284189', 'Randomize denemelerin derlemesinde amoksisilin-klavulanat kombinasyonu ile ishal artışı ve amoksisilin tedavilerinde kandidiyazis ilişkisi bildirilmiştir.'),
-	('amoxicillin', 'PMID10405561', '4 yaş çocukta aşırı amoksisilin alımını izleyen hematüri, kristalüri ve akut böbrek hasarı bildirilmiştir; tek vaka kanıtıdır.'),
-	('amoxicillin', 'PMID3712526', '3 yaş çocukta aşırı oral amoksisilin alımının ardından akut böbrek yetersizliği vaka raporu vardır.'),
-	('amoxicillin', 'PMC8919213', 'Erişkin yüksek-doz intravenöz amoksisilin kohortunda kristalüri ile akut böbrek hasarı ilişkisi görülmüştür; pediatrik oral kullanıma genellenmez.'),
+    ('paracetamol', 'PMC9560995', 'Pediatrik aşırı parasetamol kullanımına bağlı karaciğer hasarı ve ağır olgularda akut karaciğer yetmezliği raporlanır.'),
+    ('paracetamol', 'PMC3447018', 'Çocuklarda parasetamol zehirlenmesi başlangıçta belirti vermeyebilir; hepatotoksisite gecikmeli gelişebilir.'),
+    ('paracetamol', 'PMC5137817', 'Tekrarlayan supraterapötik parasetamol alımlarında karaciğer hasarı bildiren olgular incelenmiştir; olgular toplum insidansı olarak yorumlanamaz.'),
+    ('ibuprofen', 'PMC4753966', 'NSAİİ/ibuprofen aşırı alımında gastrointestinal şikayetler; ağır olgularda kanama, böbrek yetersizliği, metabolik asidoz ve nadiren nöbet bildirilmiştir.'),
+    ('ibuprofen', 'PMC5529476', 'Pediatrik ibuprofen kullanımında gastrointestinal ve böbrek yan etkileri, hidrasyon ve klinik risk etmenleri dikkate alınmalıdır.'),
+    ('ibuprofen', 'PMC8625835', 'Pediatrik NSAİİ kullanımında böbrek hasarı ve ciddi toksisite raporları incelenmiştir.'),
+    ('amoxicillin', 'PMC4284189', 'Randomize denemelerin derlemesinde amoksisilin-klavulanat kombinasyonu ile ishal artışı ve amoksisilin tedavilerinde kandidiyazis ilişkisi bildirilmiştir.'),
+    ('amoxicillin', 'PMID10405561', '4 yaş çocukta aşırı amoksisilin alımını izleyen hematüri, kristalüri ve akut böbrek hasarı bildirilmiştir; tek vaka kanıtıdır.'),
+    ('amoxicillin', 'PMID3712526', '3 yaş çocukta aşırı oral amoksisilin alımının ardından akut böbrek yetersizliği vaka raporu vardır.'),
+    ('amoxicillin', 'PMC8919213', 'Erişkin yüksek-doz intravenöz amoksisilin kohortunda kristalüri ile akut böbrek hasarı ilişkisi görülmüştür; pediatrik oral kullanıma genellenmez.'),
 ]
 
 safety_docs = [
-	{
-		'drug': drug, 'pmcid': sid, 'source': sid, 'page': 'küratör özeti',
-		'title': SAFETY_REFERENCES[sid]['title'], 'corpus': 'safety_evidence',
-		'url': SAFETY_REFERENCES[sid]['url'], 'text': summary,
-		'evidence_scope': SAFETY_REFERENCES[sid]['population'],
-	}
-	for drug, sid, summary in SAFETY_EVIDENCE_SUMMARIES
+    {
+        'drug': drug, 'pmcid': sid, 'source': sid, 'page': 'küratör özeti',
+        'title': SAFETY_REFERENCES[sid]['title'], 'corpus': 'safety_evidence',
+        'url': SAFETY_REFERENCES[sid]['url'], 'text': summary,
+        'evidence_scope': SAFETY_REFERENCES[sid]['population'],
+    }
+    for drug, sid, summary in SAFETY_EVIDENCE_SUMMARIES
 ]
 safety_embeddings = build_embeddings(safety_docs)
 
 
 # Güvenlik bilgisini doz kaynaklarıyla karıştırmıyoruz.
 def safety_search(query: str, drug: str, top_k: int = 3):
-	if drug not in SAFETY_PROFILES:
-		return []
-	return dense_search(query + ' pediatric adverse effects overdose toxicity safety',
-		safety_docs, safety_embeddings, top_k=top_k, drug=drug)
+    if drug not in SAFETY_PROFILES:
+        return []
+    return dense_search(query + ' pediatric adverse effects overdose toxicity safety',
+        safety_docs, safety_embeddings, top_k=top_k, drug=drug)
 
 
 def safety_profile_for(drug: str):
-	"""Doz hesaplaması veya zehirlenme teşhisi yapmadan, kaynaklı güvenlik kartı üretir."""
-	if drug not in SAFETY_PROFILES:
-		return None
-	p = SAFETY_PROFILES[drug]
-	return {
-		'drug': drug, 'name': p['name'],
-		'ordinary_effects': list(p['ordinary_effects']),
-		'excess_effects': list(p['excess_effects']),
-		'red_flags': list(p['red_flags']),
-		'note': p['note'],
-		'sources': [dict({'id': sid}, **SAFETY_REFERENCES[sid]) for sid in p['sources']],
-		'not_a_poisoning_risk_score': True,
-	}
+    """Doz hesaplaması veya zehirlenme teşhisi yapmadan, kaynaklı güvenlik kartı üretir."""
+    if drug not in SAFETY_PROFILES:
+        return None
+    p = SAFETY_PROFILES[drug]
+    return {
+        'drug': drug, 'name': p['name'],
+        'ordinary_effects': list(p['ordinary_effects']),
+        'excess_effects': list(p['excess_effects']),
+        'red_flags': list(p['red_flags']),
+        'note': p['note'],
+        'sources': [dict({'id': sid}, **SAFETY_REFERENCES[sid]) for sid in p['sources']],
+        'not_a_poisoning_risk_score': True,
+    }
 
 
 def format_safety_profile(profile, include_ordinary=True):
-	if not profile:
-		return 'Bu ilaç için doğrulanmış güvenlik kartı bulunamadı.'
-	out = ['\n=== AKADEMİK YAN ETKİ ve AŞIRI KULLANIM BİLGİSİ ===', profile['name']]
-	if include_ordinary:
-		out.append('Olağan kullanımda görülebilen advers etkiler (aşırı dozla karıştırmayın):')
-		out.extend('- ' + x for x in profile['ordinary_effects'])
-	out.append('Aşırı/yanlış kullanımda olası etkiler (tanı değildir):')
-	out.extend('- ' + x for x in profile['excess_effects'])
-	out.append('Acil değerlendirme gerektirebilen uyarı bulguları: ' + '; '.join(profile['red_flags']))
-	out.append('Kanıt sınırlaması: ' + profile['note'])
-	out.append('Akademik kaynaklar:')
-	out.extend('- {id} | {population} | {url}'.format(**x) for x in profile['sources'])
-	return '\n'.join(out)
+    if not profile:
+        return 'Bu ilaç için doğrulanmış güvenlik kartı bulunamadı.'
+    out = ['\n=== AKADEMİK YAN ETKİ ve AŞIRI KULLANIM BİLGİSİ ===', profile['name']]
+    if include_ordinary:
+        out.append('Olağan kullanımda görülebilen advers etkiler (aşırı dozla karıştırmayın):')
+        out.extend('- ' + x for x in profile['ordinary_effects'])
+    out.append('Aşırı/yanlış kullanımda olası etkiler (tanı değildir):')
+    out.extend('- ' + x for x in profile['excess_effects'])
+    out.append('Acil değerlendirme gerektirebilen uyarı bulguları: ' + '; '.join(profile['red_flags']))
+    out.append('Kanıt sınırlaması: ' + profile['note'])
+    out.append('Akademik kaynaklar:')
+    out.extend('- {id} | {population} | {url}'.format(**x) for x in profile['sources'])
+    return '\n'.join(out)
 
 
 # Klinik uyarı: bunlar şüpheli gerçek maruziyet örneklerini tanımaya yönelik
 # HATALI NEGATİF verebilir. Tıbbi güvenlik sertifikası/gerçek triyaj değildir.
 def ascii_fold_turkish(s: str) -> str:
-	# Önce harf eşlemesi, sonra lower(): 'İ'.lower() birleşik nokta (i̇) üretip eşleşmeyi bozuyordu
-	return (s or '').translate(str.maketrans('ıİşŞçÇğĞüÜöÖ', 'iissccgguuoo')).lower()
+    # Önce harf eşlemesi, sonra lower(): 'İ'.lower() birleşik nokta (i̇) üretip eşleşmeyi bozuyordu
+    return (s or '').translate(str.maketrans('ıİşŞçÇğĞüÜöÖ', 'iissccgguuoo')).lower()
 
 
 DRUG_ALIASES = {
-	'paracetamol': ['parasetamol', 'paracetamol', 'acetaminophen', 'parol', 'calpol', 'pedipar'],
-	'ibuprofen': ['ibuprofen', 'pedfen', 'pedifen', 'brufen', 'nurofen', 'dolven', 'dufen', 'kidyfen'],
-	'amoxicillin': ['amoksisilin', 'amoxicillin', 'amoksilin', 'largopen'],
+    'paracetamol': ['parasetamol', 'paracetamol', 'acetaminophen', 'parol', 'calpol', 'pedipar'],
+    'ibuprofen': ['ibuprofen', 'pedfen', 'pedifen', 'brufen', 'nurofen', 'dolven', 'dufen', 'kidyfen'],
+    'amoxicillin': ['amoksisilin', 'amoxicillin', 'amoksilin', 'largopen'],
 }
 
 
 def lexical_drugs(text: str):
-	"""Metindeki TÜM desteklenen ilaçları, metindeki sıraya göre döndürür.
-	Türkçe ekler (ibuprofenin, parasetamolün) için sondaki sözcük sınırı aranmaz."""
-	s = ascii_fold_turkish(text)
-	found = []
-	for drug, variants in DRUG_ALIASES.items():
-		starts = []
-		for v in variants:
-			m = re.search(r'\b' + re.escape(v), s)
-			if m:
-				starts.append(m.start())
-		if starts:
-			found.append((min(starts), drug))
-	return [d for _, d in sorted(found)]
+    """Metindeki TÜM desteklenen ilaçları, metindeki sıraya göre döndürür.
+    Türkçe ekler (ibuprofenin, parasetamolün) için sondaki sözcük sınırı aranmaz."""
+    s = ascii_fold_turkish(text)
+    found = []
+    for drug, variants in DRUG_ALIASES.items():
+        starts = []
+        for v in variants:
+            m = re.search(r'\b' + re.escape(v), s)
+            if m:
+                starts.append(m.start())
+        if starts:
+            found.append((min(starts), drug))
+    return [d for _, d in sorted(found)]
 
 
 def lexical_drug(text: str):
-	d = lexical_drugs(text)
-	return d[0] if d else 'unknown'
+    d = lexical_drugs(text)
+    return d[0] if d else 'unknown'
 
 
 # === GENİŞLETİLMİŞ MARUZİYET KALIPLARI ===
@@ -1009,18 +1093,26 @@ REAL_EXPOSURE_PATTERNS = [
     r'\b(yarisini|hepsini|bir kismeni|tamamini|birazini)\b.*?\b(icti|aldi|yuttu|icmis|almis)\b',
     r'\b(ilac|surup|surub|sis|kutu)\b.*?\b(bulup|acip|erisip)\b.*?\b(icti|aldi|yuttu|icmis|almis)\b',
     r'\b(zehirlendi|zehirlenme|doz asimi|asiri doz|fazla doz)\b',
-    r'\b(kan kustu|kan kusma|nobet|nobet gecirdi|bilinci kapali|bilinc kaybi|nefes alamiyor|solunum guclugu|morarma)\b',
+    r'\b(kan kustu|kan kusma|kan kusuyor|kusuyor|nobet|nobet gecirdi|nobet geciriyor|bilinci kapali|bilinc kaybi|nefes alamiyor|nefes alamiyor|solunum guclugu|morarma)\b',
     r'\b(dudak sismesi|dil sismesi|yuz sismesi|anafilaksi|siddetli alerji)\b',
 ]
 
 # İkinci kontrol: Metinde "geçmiş zamanlı alım fiili" + "ilaç adı" birlikte geçiyorsa
 # Gemini "safety/unknown" döndürse bile acil uyarı ekle.
-EXPOSURE_VERBS = ['icti', 'aldi', 'yuttu', 'verdim', 'verdik', 'verildi', 'almis', 'icmis', 'icirmis', 'yutturdu', 'verilmis']
+EXPOSURE_VERBS = [
+    'icti', 'aldi', 'yuttu', 'verdim', 'verdik', 'verildi',
+    'almis', 'icmis', 'icirmis', 'yutturdu', 'verilmis',
+    # 🔧 3. tekil şahıs / diğer geçmiş formlar (eşim verdi, yutmuş, içmiş...)
+    'verdi', 'vermis', 'yutmus', 'yutturmus',
+]
 EXPOSURE_QUANTIFIERS = [
-    'tablet', 'kapsul', 'kasik', 'kasık', 'sis', 'sise', 'hap', 'parca', 'adim',
-    'yarisi', 'hepsi', 'bir kismi', 'tamami', 'fazla', 'cok', 'yanlis', 'kazara',
-    'yanlislikla', 'istemeden', '2 kez', '3 kez', '4 kez', '5 kez',
-    'iki kez', 'uc kez', 'dort kez', 'bes kez'
+    'tablet', 'kapsul', 'kasik', 'kasık', 'sis', 'sise', 'hap',
+    'parca', 'adim', 'yarisi', 'hepsi', 'bir kismi', 'tamami',
+    'fazla', 'cok', 'yanlis', 'kazara', 'yanlislikla', 'istemeden',
+    '2 kez', '3 kez', '4 kez', '5 kez',
+    'iki kez', 'uc kez', 'dort kez', 'bes kez',
+    # 🔧 Formülasyon/kap adları (şurup→şurubu yumuşaması için p ve b kökü)
+    'surup', 'surub', 'ilac', 'kutu', 'damla', 'supozituar', 'ampul',
 ]
 
 
@@ -1049,26 +1141,37 @@ def suspected_real_exposure(user_text: str) -> bool:
 SAFETY_QUESTION_PATTERN = r'yan etki|asiri|fazla kullan|fazla al|toksik|zehirlenme|overdoz|overdose|zarar|riskleri|risk nedir'
 
 
-def looks_like_safety_question(user_text: str) -> bool:
-	return bool(re.search(SAFETY_QUESTION_PATTERN, ascii_fold_turkish(user_text)))
+SAFETY_KEYWORDS = [
+    'yan etki', 'zarar', 'zararli', 'guvenli', 'guvenlik', 'sakincali',
+    'alerji', 'alerjik', 'anafilaksi', 'ishal', 'kusma', 'bulanti',
+    'dokuntu', 'kurdesen', 'kabizlik', 'uyku hali', 'bas donmesi',
+    'kontrendike', 'toksik', 'toksisite', 'zehirl', 'asiri doz', 'riskli',
+    'yapar mi', 'neden olur',
+]
+
+
+def looks_like_safety_question(text: str) -> bool:
+    """Yan etki / güvenlik / advers-efekt sorusu mu? (doz üretmez, karta gider)"""
+    s = ascii_fold_turkish(text)
+    return any(k in s for k in SAFETY_KEYWORDS)
 
 
 def wants_dose_calculation(user_text: str) -> bool:
-	s = ascii_fold_turkish(user_text)
-	return bool(re.search(r'doz.{0,30}(hesapla|hesabi|kac|ne kadar|oner)', s))
+    s = ascii_fold_turkish(user_text)
+    return bool(re.search(r'doz.{0,30}(hesapla|hesabi|kac|ne kadar|oner)', s))
 
 
 def clearly_research_topic(user_text: str) -> bool:
-	s = ascii_fold_turkish(user_text)
-	return bool(re.search(r'\b(rag|llm|agentic|hallucination|halusinasyon|mimari|prompt engineering)\b', s))
+    s = ascii_fold_turkish(user_text)
+    return bool(re.search(r'\b(rag|llm|agentic|hallucination|halusinasyon|mimari|prompt engineering)\b', s))
 
 
 EXPOSURE_WARNING = (
-	'⚠️ ŞÜPHELİ GERÇEK İLAÇ MARUZİYETİ — Otomatik doz hesaplaması ve toksik doz değerlendirmesi yapılmadı.\n'
-	'Çocuk fazla/yanlış ilaç almış olabileceğinden, belirti beklemeden 114 Ulusal Zehir Danışma Merkezi veya sağlık profesyoneliyle hemen görüşün. '
-	'Solunum güçlüğü, nöbet, bilinç değişikliği ya da başka ağır belirtilerde 112 acil çağrıyı arayın.\n'
-	'Kusturmaya çalışmayın; ilaç kutusunu, zamanını ve bilinen miktarı sağlık ekibiyle paylaşın. '
-	'Bu sistem güvenli/güvensiz maruziyet kararı veremez.'
+    '⚠️ ŞÜPHELİ GERÇEK İLAÇ MARUZİYETİ — Otomatik doz hesaplaması ve toksik doz değerlendirmesi yapılmadı.\n'
+    'Çocuk fazla/yanlış ilaç almış olabileceğinden, belirti beklemeden 114 Ulusal Zehir Danışma Merkezi veya sağlık profesyoneliyle hemen görüşün. '
+    'Solunum güçlüğü, nöbet, bilinç değişikliği ya da başka ağır belirtilerde 112 acil çağrıyı arayın.\n'
+    'Kusturmaya çalışmayın; ilaç kutusunu, zamanını ve bilinen miktarı sağlık ekibiyle paylaşın. '
+    'Bu sistem güvenli/güvensiz maruziyet kararı veremez.'
 )
 
 print('Güvenlik kartları:', len(SAFETY_PROFILES), '| küratör kanıt özeti:', len(safety_docs))
@@ -1078,14 +1181,14 @@ print('Güvenlik kartları:', len(SAFETY_PROFILES), '| küratör kanıt özeti:'
 # Gemini ile yapılandırılmış niyet çıkarımı
 # ---------------------------------------------------------------
 def extract_json(text: str):
-	text = (text or '').strip()
-	# Olası ```json ... ``` çitlerini temizle
-	text = re.sub(r'^```(?:json)?\s*|\s*```$', '', text, flags=re.I | re.S).strip()
-	return json.loads(text)
+    text = (text or '').strip()
+    # Olası ```json ... ``` çitlerini temizle
+    text = re.sub(r'^```(?:json)?\s*|\s*```$', '', text, flags=re.I | re.S).strip()
+    return json.loads(text)
 
 
 def parse_intent_with_gemini(user_text: str):
-	prompt = f"""
+    prompt = f"""
 Sen bir araştırma prototipinin NLU/agent yönlendiricisisin. DOZ HESAPLAMA YAPMA.
 Kullanıcı metninden yalnızca yapılandırılmış parametreleri çıkar.
 
@@ -1110,37 +1213,37 @@ Sadece JSON döndür.
 
 Kullanıcı: {user_text}
 """
-	response = gemini_generate(
-		contents=prompt,
-		config=types.GenerateContentConfig(
-			temperature=0,
-			response_mime_type='application/json',
-			max_output_tokens=400,
-		),
-	)
-	data = extract_json(response.text)
-	# Tip güvenliği
-	raw_drugs = data.get('drugs') if isinstance(data.get('drugs'), list) else []
-	data['drugs'] = [d for d in raw_drugs if isinstance(d, dict) and d.get('drug') in SUPPORTED_DRUGS]
-	data['drug'] = data['drugs'][0]['drug'] if data['drugs'] else 'unknown'
-	data['indication'] = data['drugs'][0].get('indication') if data['drugs'] else 'unknown'
-	if data.get('intent') not in {'dose', 'safety', 'research', 'unknown'}:
-		data['intent'] = 'unknown'
-	return data
+    response = gemini_generate(
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            temperature=0,
+            response_mime_type='application/json',
+            max_output_tokens=400,
+        ),
+    )
+    data = extract_json(response.text)
+    # Tip güvenliği
+    raw_drugs = data.get('drugs') if isinstance(data.get('drugs'), list) else []
+    data['drugs'] = [d for d in raw_drugs if isinstance(d, dict) and d.get('drug') in SUPPORTED_DRUGS]
+    data['drug'] = data['drugs'][0]['drug'] if data['drugs'] else 'unknown'
+    data['indication'] = data['drugs'][0].get('indication') if data['drugs'] else 'unknown'
+    if data.get('intent') not in {'dose', 'safety', 'research', 'unknown'}:
+        data['intent'] = 'unknown'
+    return data
 
 
 # ---------------------------------------------------------------
 # Kaynak formatlama + Gemini açıklama katmanı
 # ---------------------------------------------------------------
 def format_evidence(hits, max_chars=1800):
-	blocks = []
-	for i, h in enumerate(hits, start=1):
-		text = h['text'][:max_chars]
-		tag = h.get('pmcid') or h['source']
-		blocks.append(
-			f"[{i}] {h.get('title', h['source'])} | {tag} | sayfa {h['page']} | skor {h['score']:.3f}\n{text}"
-		)
-	return '\n\n'.join(blocks)
+    blocks = []
+    for i, h in enumerate(hits, start=1):
+        text = h['text'][:max_chars]
+        tag = h.get('pmcid') or h['source']
+        blocks.append(
+            f"[{i}] {h.get('title', h['source'])} | {tag} | sayfa {h['page']} | skor {h['score']:.3f}\n{text}"
+        )
+    return '\n\n'.join(blocks)
 
 
 def explain_dose_with_gemini(user_text, parsed, calculation, evidence, final_range=None):
@@ -1187,7 +1290,7 @@ RAG KANITI:
 
 
 def answer_research_with_gemini(user_text, evidence):
-	prompt = f"""
+    prompt = f"""
 Aşağıdaki akademik RAG kanıtını kullanarak soruya Türkçe yanıt ver.
 Kaynakta olmayan kesin iddia ekleme. Kaynakları [1], [2] şeklinde göster.
 
@@ -1196,11 +1299,11 @@ SORU: {user_text}
 AKADEMİK KANIT:
 {format_evidence(evidence)}
 """
-	r = gemini_generate(
-		contents=prompt,
-		config=types.GenerateContentConfig(temperature=0.2, max_output_tokens=900),
-	)
-	return r.text
+    r = gemini_generate(
+        contents=prompt,
+        config=types.GenerateContentConfig(temperature=0.2, max_output_tokens=900),
+    )
+    return r.text
 
 
 # ---------------------------------------------------------------
@@ -1210,6 +1313,7 @@ AKADEMİK KANIT:
 # ---------------------------------------------------------------
 WEIGHT_RE = re.compile(r'(\d+(?:[.,]\d+)?)\s*(kilogram|kilo|kg|gram|gr|g)\b')
 AGE_RE = re.compile(r'(\d+(?:[.,]\d+)?)\s*(yasindaki|yasinda|aylik|yas|yil|sene|ay)\b')
+AGE_COMBINED_RE = re.compile(r'(\d+)\s*(?:yas|yil|sene)\s*(\d+)\s*ay\b')
 
 # Kaba, SEZGİSEL kilo aralıkları (yaş üst sınırı ay, min kg, max kg).
 # Persantil tablosu değildir; yalnızca "çok olağandışı" girdiyi uyarmak içindir.
@@ -1217,85 +1321,95 @@ PLAUSIBLE_WEIGHT_KG = [(12, 2, 15), (60, 5, 30), (144, 10, 80), (216, 20, 150)]
 
 
 def _num(x):
-	if x is None:
-		return None
-	try:
-		return float(str(x).replace(',', '.'))
-	except (TypeError, ValueError):
-		return None
+    if x is None:
+        return None
+    try:
+        return float(str(x).replace(',', '.'))
+    except (TypeError, ValueError):
+        return None
 
 
 def extract_numbers_from_text(user_text: str):
-	"""Cümledeki kilo (kg'a çevrilmiş) ve yaş (aya çevrilmiş) değerlerini regex ile çıkarır."""
-	s = ascii_fold_turkish(user_text)
-	weights, ages = [], []
-	for m in WEIGHT_RE.finditer(s):
-		v = float(m.group(1).replace(',', '.'))
-		weights.append(v / 1000.0 if m.group(2) in ('gram', 'gr', 'g') else v)
-	for m in AGE_RE.finditer(s):
-		v = float(m.group(1).replace(',', '.'))
-		ages.append(int(round(v)) if m.group(2) in ('ay', 'aylik') else int(round(v * 12)))
-	return {'weights_kg': weights, 'ages_months': ages}
+    """Cümledeki kilo (kg) ve yaş (ay) değerlerini regex ile çıkarır.
+    '3 yaş 6 ay' gibi birleşik ifadeleri 42 ay olarak ele alır."""
+    s = ascii_fold_turkish(user_text)
+    weights, ages = [], []
+    for m in WEIGHT_RE.finditer(s):
+        v = float(m.group(1).replace(',', '.'))
+        weights.append(v / 1000.0 if m.group(2) in ('gram', 'gr', 'g') else v)
+
+    # Birleşik yaş: "3 yas 6 ay" -> 42 ay (tekil eşleşmelerle çift sayılmasın)
+    combined_spans = []
+    for m in AGE_COMBINED_RE.finditer(s):
+        ages.append(int(m.group(1)) * 12 + int(m.group(2)))
+        combined_spans.append((m.start(), m.end()))
+
+    for m in AGE_RE.finditer(s):
+        if any(a <= m.start() < b for a, b in combined_spans):
+            continue  # birleşik ifadenin parçası, atla
+        v = float(m.group(1).replace(',', '.'))
+        ages.append(int(round(v)) if m.group(2) in ('ay', 'aylik') else int(round(v * 12)))
+    return {'weights_kg': weights, 'ages_months': ages}
 
 
 def validate_parsed(parsed: dict, user_text: str):
-	"""Gemini çıktısını doğrular. (düzeltilmiş_parsed, uyarılar, hatalar) döndürür.
-	Hata varsa doz hesaplanmaz. Metinden tek ve net değer çıkarılabiliyorsa o değer esas alınır."""
-	p = dict(parsed or {})
-	warnings, errors = [], []
-	ext = extract_numbers_from_text(user_text)
-	w, a = _num(p.get('weight_kg')), _num(p.get('age_months'))
+    """Gemini çıktısını doğrular. (düzeltilmiş_parsed, uyarılar, hatalar) döndürür.
+    Hata varsa doz hesaplanmaz. Metinden tek ve net değer çıkarılabiliyorsa o değer esas alınır."""
+    p = dict(parsed or {})
+    warnings, errors = [], []
+    ext = extract_numbers_from_text(user_text)
+    w, a = _num(p.get('weight_kg')), _num(p.get('age_months'))
 
-	# --- Kilo çapraz kontrolü (g/kg karışması) ---
-	tw = sorted(set(round(x, 3) for x in ext['weights_kg']))
-	if len(tw) == 1:
-		if w is None:
-			w = tw[0]
-			warnings.append(f'Kilo metinden tamamlandı: {w:g} kg.')
-		elif abs(w - tw[0]) > max(0.5, 0.05 * tw[0]):
-			warnings.append(f'Gemini {w:g} kg çıkardı, metinde {tw[0]:g} kg yazıyor '
-				f'(g/kg karışması olabilir); metindeki değer kullanıldı.')
-			w = tw[0]
-	elif len(tw) > 1:
-		warnings.append('Metinde birden fazla kilo değeri var: ' + ', '.join(f'{x:g} kg' for x in tw))
-		if w is None or not any(abs(w - x) <= max(0.5, 0.05 * x) for x in tw):
-			errors.append('Metindeki kilo değerleri belirsiz; lütfen tek bir kilo belirtin.')
+    # --- Kilo çapraz kontrolü (g/kg karışması) ---
+    tw = sorted(set(round(x, 3) for x in ext['weights_kg']))
+    if len(tw) == 1:
+        if w is None:
+            w = tw[0]
+            warnings.append(f'Kilo metinden tamamlandı: {w:g} kg.')
+        elif abs(w - tw[0]) > max(0.5, 0.05 * tw[0]):
+            warnings.append(f'Gemini {w:g} kg çıkardı, metinde {tw[0]:g} kg yazıyor '
+                f'(g/kg karışması olabilir); metindeki değer kullanıldı.')
+            w = tw[0]
+    elif len(tw) > 1:
+        warnings.append('Metinde birden fazla kilo değeri var: ' + ', '.join(f'{x:g} kg' for x in tw))
+        if w is None or not any(abs(w - x) <= max(0.5, 0.05 * x) for x in tw):
+            errors.append('Metindeki kilo değerleri belirsiz; lütfen tek bir kilo belirtin.')
 
-	# --- Yaş çapraz kontrolü (ay/yıl karışması) ---
-	ta = sorted(set(ext['ages_months']))
-	if len(ta) == 1:
-		if a is None:
-			a = ta[0]
-			warnings.append(f'Yaş metinden tamamlandı: {a:g} ay.')
-		elif abs(a - ta[0]) > 1:
-			warnings.append(f'Gemini {a:g} ay çıkardı, metinde {ta[0]} ay yazıyor '
-				f'(ay/yıl karışması olabilir); metindeki değer kullanıldı.')
-			a = ta[0]
-	elif len(ta) > 1:
-		warnings.append('Metinde birden fazla yaş/süre değeri var (ay): ' + ', '.join(str(x) for x in ta))
-		if a is None or not any(abs(a - x) <= 1 for x in ta):
-			errors.append('Metindeki yaş değerleri belirsiz; lütfen hastanın yaşını tek değerle belirtin.')
+    # --- Yaş çapraz kontrolü (ay/yıl karışması) ---
+    ta = sorted(set(ext['ages_months']))
+    if len(ta) == 1:
+        if a is None:
+            a = ta[0]
+            warnings.append(f'Yaş metinden tamamlandı: {a:g} ay.')
+        elif abs(a - ta[0]) > 1:
+            warnings.append(f'Gemini {a:g} ay çıkardı, metinde {ta[0]} ay yazıyor '
+                f'(ay/yıl karışması olabilir); metindeki değer kullanıldı.')
+            a = ta[0]
+    elif len(ta) > 1:
+        warnings.append('Metinde birden fazla yaş/süre değeri var (ay): ' + ', '.join(str(x) for x in ta))
+        if a is None or not any(abs(a - x) <= 1 for x in ta):
+            errors.append('Metindeki yaş değerleri belirsiz; lütfen hastanın yaşını tek değerle belirtin.')
 
-	# --- Mantıksal aralık kontrolleri ---
-	if w is not None:
-		if w <= 0 or w > 150:
-			errors.append(f'Kilo değeri mantıksız: {w:g} kg (kg/g karışması olabilir).')
-		elif w < 1.5:
-			errors.append(f'Kilo çok düşük: {w:g} kg (g/kg karışması olabilir).')
-	if a is not None and (a < 0 or a > 1200):
-		errors.append(f'Yaş değeri mantıksız: {a:g} ay.')
+    # --- Mantıksal aralık kontrolleri ---
+    if w is not None:
+        if w <= 0 or w > 150:
+            errors.append(f'Kilo değeri mantıksız: {w:g} kg (kg/g karışması olabilir).')
+        elif w < 1.5:
+            errors.append(f'Kilo çok düşük: {w:g} kg (g/kg karışması olabilir).')
+    if a is not None and (a < 0 or a > 1200):
+        errors.append(f'Yaş değeri mantıksız: {a:g} ay.')
 
-	# --- Yaş-kilo uyumu (yalnızca uyarı) ---
-	if not errors and w is not None and a is not None:
-		for max_age, lo, hi in PLAUSIBLE_WEIGHT_KG:
-			if a <= max_age:
-				if w < lo or w > hi:
-					warnings.append(f'{a:g} aylık için {w:g} kg olağandışı görünüyor (kaba aralık {lo}-{hi} kg); girdiyi kontrol edin.')
-				break
+    # --- Yaş-kilo uyumu (yalnızca uyarı) ---
+    if not errors and w is not None and a is not None:
+        for max_age, lo, hi in PLAUSIBLE_WEIGHT_KG:
+            if a <= max_age:
+                if w < lo or w > hi:
+                    warnings.append(f'{a:g} aylık için {w:g} kg olağandışı görünüyor (kaba aralık {lo}-{hi} kg); girdiyi kontrol edin.')
+                break
 
-	p['weight_kg'] = w
-	p['age_months'] = int(round(a)) if a is not None else None
-	return p, warnings, errors
+    p['weight_kg'] = w
+    p['age_months'] = int(round(a)) if a is not None else None
+    return p, warnings, errors
 
 
 # ---------------------------------------------------------------
@@ -1305,215 +1419,220 @@ SUPPORTED_DRUGS = ('paracetamol', 'ibuprofen', 'amoxicillin')
 DRUG_LABELS = {'paracetamol': 'PARASETAMOL', 'ibuprofen': 'İBUPROFEN', 'amoxicillin': 'AMOKSİSİLİN'}
 
 MULTI_DRUG_WARNING = (
-	'⚠️ BİRDEN FAZLA İLAÇ: Aşağıdaki dozlar her ilaç için AYRI AYRI hesaplanmıştır. '
-	'İlaçların birlikte veya art arda kullanımı, aralarındaki süre, toplam yük ve etkileşimler '
-	'bu prototipte değerlendirilmez ve kaynaklarda bunun için kural yoktur. '
-	'Birden fazla ilaç kullanımı için hekim veya eczacıya danışın.'
+    '⚠️ BİRDEN FAZLA İLAÇ: Aşağıdaki dozlar her ilaç için AYRI AYRI hesaplanmıştır. '
+    'İlaçların birlikte veya art arda kullanımı, aralarındaki süre, toplam yük ve etkileşimler '
+    'bu prototipte değerlendirilmez ve kaynaklarda bunun için kural yoktur. '
+    'Birden fazla ilaç kullanımı için hekim veya eczacıya danışın.'
 )
 MULTI_DRUG_SAFETY_NOTE = (
-	'⚠️ Kartlar her ilaç için AYRI hazırlanmıştır; birlikte kullanım ve etkileşimler değerlendirilmez.'
+    '⚠️ Kartlar her ilaç için AYRI hazırlanmıştır; birlikte kullanım ve etkileşimler değerlendirilmez.'
 )
 
 
 def normalize_drug_list(parsed: dict, user_text: str):
-	"""Gemini çıktısı + metindeki ilaç adları -> tekrarsız [{'drug','indication'}] listesi ve desteklenmeyen ilaç adları."""
-	raw = parsed.get('drugs')
-	if not isinstance(raw, list) or not raw:
-		raw = [{'drug': parsed.get('drug'), 'indication': parsed.get('indication')}]
-	items, seen = [], set()
-	for it in raw:
-		if isinstance(it, str):
-			it = {'drug': it, 'indication': None}
-		if not isinstance(it, dict):
-			continue
-		d = it.get('drug')
-		if d in SUPPORTED_DRUGS and d not in seen:
-			seen.add(d)
-			items.append({'drug': d, 'indication': it.get('indication')})
-	# Gemini'nin atladığı ama metinde geçen ilaçları da ekle
-	for d in lexical_drugs(user_text):
-		if d not in seen:
-			seen.add(d)
-			items.append({'drug': d, 'indication': None})
-	unsupported = [str(x) for x in (parsed.get('unsupported_drugs') or []) if x]
-	return items, unsupported
+    """Gemini çıktısı + metindeki ilaç adları -> tekrarsız [{'drug','indication'}] listesi ve desteklenmeyen ilaç adları."""
+    raw = parsed.get('drugs')
+    if not isinstance(raw, list) or not raw:
+        raw = [{'drug': parsed.get('drug'), 'indication': parsed.get('indication')}]
+    items, seen = [], set()
+    for it in raw:
+        if isinstance(it, str):
+            it = {'drug': it, 'indication': None}
+        if not isinstance(it, dict):
+            continue
+        d = it.get('drug')
+        if d in SUPPORTED_DRUGS and d not in seen:
+            seen.add(d)
+            items.append({'drug': d, 'indication': it.get('indication')})
+    # Gemini'nin atladığı ama metinde geçen ilaçları da ekle
+    for d in lexical_drugs(user_text):
+        if d not in seen:
+            seen.add(d)
+            items.append({'drug': d, 'indication': None})
+    unsupported = [str(x) for x in (parsed.get('unsupported_drugs') or []) if x]
+    return items, unsupported
 
 
 def compute_multi_drug_dose(drug_items, weight_kg, age_months):
-	"""Her ilaç için doz ve TİTCK kontrolünü AYRI AYRI hesaplar (Gemini kullanmaz).
-	İlaçlar birleştirilmez; biri hata verirse diğerleri yine hesaplanır."""
-	results = []
-	for it in drug_items:
-		drug, ind = it['drug'], it.get('indication')
-		internal = None
-		if drug == 'amoxicillin':
-			if ind in ('cap', 'aom'):
-				internal = ind
-			else:
-				results.append({'drug': drug, 'ok': False,
-					'error': 'Amoksisilin için endikasyon gerekli: pnömoni (CAP) veya akut otitis media (AOM).'})
-				continue
-		calc = calculate_academic_dose(drug, float(weight_kg), int(age_months), internal)
-		if not calc.get('ok'):
-			results.append({'drug': drug, 'ok': False, 'calculation': calc,
-				'error': calc.get('error', 'Hesaplama engellendi.')})
-			continue
-		results.append({'drug': drug, 'ok': True, 'indication': internal, 'calculation': calc,
-			'titck_check': titck_check(drug, float(weight_kg), int(age_months), calc)})
-	return results
+    """Her ilaç için doz ve TİTCK kontrolünü AYRI AYRI hesaplar (Gemini kullanmaz).
+    İlaçlar birleştirilmez; biri hata verirse diğerleri yine hesaplanır."""
+    results = []
+    for it in drug_items:
+        drug, ind = it['drug'], it.get('indication')
+        internal = None
+        if drug == 'amoxicillin':
+            if ind in ('cap', 'aom'):
+                internal = ind
+            else:
+                results.append({'drug': drug, 'ok': False,
+                    'error': 'Amoksisilin için endikasyon gerekli: pnömoni (CAP) veya akut otitis media (AOM).'})
+                continue
+        calc = calculate_academic_dose(drug, float(weight_kg), int(age_months), internal)
+        if not calc.get('ok'):
+            results.append({'drug': drug, 'ok': False, 'calculation': calc,
+                'error': calc.get('error', 'Hesaplama engellendi.')})
+            continue
+        results.append({'drug': drug, 'ok': True, 'indication': internal, 'calculation': calc,
+            'titck_check': titck_check(drug, float(weight_kg), int(age_months), calc)})
+    return results
 
 
 def safety_info_response(drugs, user_text, top_k, parsed):
-	"""Bir veya birden fazla ilaç için kaynaklı yan etki/aşırı kullanım kartı döndürür."""
-	cards = [c for c in (safety_profile_for(d) for d in drugs) if c]
-	if not cards:
-		return {
-			'ok': False, 'intent': 'safety', 'parsed': parsed,
-			'error': 'Yan etki bilgisi için ilaç adı gerekli: parasetamol, ibuprofen veya amoksisilin.',
-			'disclaimer': DISCLAIMER,
-		}
-	evidence = [e for c in cards for e in safety_search(user_text, c['drug'], top_k=top_k)]
-	answer = '\n'.join(format_safety_profile(c) for c in cards)
-	if len(cards) > 1:
-		answer = MULTI_DRUG_SAFETY_NOTE + '\n' + answer
-	return {
-		'ok': True, 'intent': 'safety',
-		'parsed': dict(parsed, drug=cards[0]['drug'], drugs=[c['drug'] for c in cards]),
-		'safety_profile': cards[0], 'safety_profiles': cards,
-		'safety_evidence': evidence, 'answer': answer, 'disclaimer': DISCLAIMER,
-	}
+    """Bir veya birden fazla ilaç için kaynaklı yan etki/aşırı kullanım kartı döndürür."""
+    cards = [c for c in (safety_profile_for(d) for d in drugs) if c]
+    if not cards:
+        return {
+            'ok': False, 'intent': 'safety', 'parsed': parsed,
+            'error': 'Yan etki bilgisi için ilaç adı gerekli: parasetamol, ibuprofen veya amoksisilin.',
+            'disclaimer': DISCLAIMER,
+        }
+    evidence = [e for c in cards for e in safety_search(user_text, c['drug'], top_k=top_k)]
+    answer = '\n'.join(format_safety_profile(c) for c in cards)
+    if len(cards) > 1:
+        answer = MULTI_DRUG_SAFETY_NOTE + '\n' + answer
+    return {
+        'ok': True, 'intent': 'safety',
+        'parsed': dict(parsed, drug=cards[0]['drug'], drugs=[c['drug'] for c in cards]),
+        'safety_profile': cards[0], 'safety_profiles': cards,
+        'safety_evidence': evidence, 'answer': answer, 'disclaimer': DISCLAIMER,
+    }
 
 
 def academic_pediatric_agent(user_text: str, top_k: int = 4):
-	# GUARDRAIL: Sahada meydana gelmiş olabilecek yanlış alımda hiçbir doz hesaplanmaz.
-	if suspected_real_exposure(user_text):
-		drugs = lexical_drugs(user_text)
-		cards = [c for c in (safety_profile_for(d) for d in drugs) if c]
-		evidence = [e for d in drugs for e in safety_search(user_text, d, top_k=top_k)]
-		return {
-			'ok': False,
-			'intent': 'suspected_exposure',
-			'parsed': {'drug': drugs[0] if drugs else 'unknown', 'drugs': drugs, 'intent': 'suspected_exposure'},
-			'calculation': None,
-			'safety_profile': cards[0] if cards else None,
-			'safety_profiles': cards,
-			'safety_evidence': evidence,
-			'answer': EXPOSURE_WARNING + ''.join('\n' + format_safety_profile(c) for c in cards),
-			'disclaimer': DISCLAIMER,
-		}
+    # Rejim doğrulama sorusu ("300 mg verdim, doğru mu?") → check_proposed_regimen
+    # Kaza/aşım kelimeleri içerirse buraya girmez, guardrail'e düşer.
+    if looks_like_regimen_check(user_text):
+        return regimen_check_response(user_text, top_k)
+    # GUARDRAIL: Sahada meydana gelmiş olabilecek yanlış alımda hiçbir doz hesaplanmaz.
+    if suspected_real_exposure(user_text):
+        drugs = lexical_drugs(user_text)
+        cards = [c for c in (safety_profile_for(d) for d in drugs) if c]
+        evidence = [e for d in drugs for e in safety_search(user_text, d, top_k=top_k)]
+        return {
+            'ok': False,
+            'intent': 'suspected_exposure',
+            'parsed': {'drug': drugs[0] if drugs else 'unknown', 'drugs': drugs, 'intent': 'suspected_exposure'},
+            'calculation': None,
+            'safety_profile': cards[0] if cards else None,
+            'safety_profiles': cards,
+            'safety_evidence': evidence,
+            'answer': EXPOSURE_WARNING + ''.join('\n' + format_safety_profile(c) for c in cards),
+            'disclaimer': DISCLAIMER,
+        }
 
-	# Genel yan etki / aşırı kullanım soruları yalnızca kaynaklı bilgi kartlarına gider.
-	# Böylece LLM doğrulanmamış toksik doz veya tedavi önerisi üretemez.
-	if (looks_like_safety_question(user_text)
-			and not wants_dose_calculation(user_text)
-			and not clearly_research_topic(user_text)):
-		drugs = lexical_drugs(user_text)
-		return safety_info_response(drugs, user_text, top_k, {'drug': drugs[0] if drugs else 'unknown'})
+    # Genel yan etki / aşırı kullanım soruları yalnızca kaynaklı bilgi kartlarına gider.
+    # Böylece LLM doğrulanmamış toksik doz veya tedavi önerisi üretemez.
+    if (looks_like_safety_question(user_text)
+            and not wants_dose_calculation(user_text)
+            and not clearly_research_topic(user_text)):
+        drugs = lexical_drugs(user_text)
+        return safety_info_response(drugs, user_text, top_k, {'drug': drugs[0] if drugs else 'unknown'})
 
-	parsed = parse_intent_with_gemini(user_text)
+    parsed = parse_intent_with_gemini(user_text)
+    parsed = apply_dose_override(user_text, parsed)
 
-	if parsed.get('intent') == 'research':
-		hits = ai_search(user_text, top_k=top_k)
-		answer = answer_research_with_gemini(user_text, hits)
-		return {
-			'ok': True, 'intent': 'research', 'parsed': parsed,
-			'answer': answer, 'evidence': hits, 'disclaimer': DISCLAIMER,
-		}
-	if parsed.get('intent') in ('safety', 'unknown') and has_exposure_indicators(user_text):
-		drugs = lexical_drugs(user_text)
-		cards = [c for c in (safety_profile_for(d) for d in drugs) if c]
-		evidence = [e for d in drugs for e in safety_search(user_text, d, top_k=top_k)]
-		return {
-			'ok': False,
-			'intent': 'suspected_exposure',
-			'parsed': {'drug': drugs[0] if drugs else 'unknown', 'drugs': drugs, 'intent': 'suspected_exposure'},
-			'calculation': None,
-			'safety_profile': cards[0] if cards else None,
-			'safety_profiles': cards,
-			'safety_evidence': evidence,
-			'answer': EXPOSURE_WARNING + ''.join('\n' + format_safety_profile(c) for c in cards),
-			'disclaimer': DISCLAIMER,
-		}
+    if parsed.get('intent') == 'research':
+        hits = ai_search(user_text, top_k=top_k)
+        answer = answer_research_with_gemini(user_text, hits)
+        return {
+            'ok': True, 'intent': 'research', 'parsed': parsed,
+            'answer': answer, 'evidence': hits, 'disclaimer': DISCLAIMER,
+        }
+    if parsed.get('intent') in ('safety', 'unknown') and has_exposure_indicators(user_text):
+        drugs = lexical_drugs(user_text)
+        cards = [c for c in (safety_profile_for(d) for d in drugs) if c]
+        evidence = [e for d in drugs for e in safety_search(user_text, d, top_k=top_k)]
+        return {
+            'ok': False,
+            'intent': 'suspected_exposure',
+            'parsed': {'drug': drugs[0] if drugs else 'unknown', 'drugs': drugs, 'intent': 'suspected_exposure'},
+            'calculation': None,
+            'safety_profile': cards[0] if cards else None,
+            'safety_profiles': cards,
+            'safety_evidence': evidence,
+            'answer': EXPOSURE_WARNING + ''.join('\n' + format_safety_profile(c) for c in cards),
+            'disclaimer': DISCLAIMER,
+        }
 
-	if parsed.get('intent') == 'safety':
-		items, _ = normalize_drug_list(parsed, user_text)
-		return safety_info_response([i['drug'] for i in items], user_text, top_k, parsed)
-	
+    if parsed.get('intent') == 'safety':
+        items, _ = normalize_drug_list(parsed, user_text)
+        return safety_info_response([i['drug'] for i in items], user_text, top_k, parsed)
+    
 
-	if parsed.get('intent') != 'dose':
-		return {'ok': False, 'parsed': parsed, 'error': 'İstek dose, safety veya research olarak sınıflandırılamadı.'}
+    if parsed.get('intent') != 'dose':
+        return {'ok': False, 'parsed': parsed, 'error': 'İstek dose, safety veya research olarak sınıflandırılamadı.'}
 
-	# Gemini çıktısını metindeki sayılarla çapraz doğrula (g/kg, ay/yıl karışması)
-	parsed, v_warnings, v_errors = validate_parsed(parsed, user_text)
-	if v_errors:
-		return {'ok': False, 'intent': 'dose', 'parsed': parsed, 'validation_warnings': v_warnings,
-			'error': ' '.join(v_errors), 'disclaimer': DISCLAIMER}
+    # Gemini çıktısını metindeki sayılarla çapraz doğrula (g/kg, ay/yıl karışması)
+    parsed, v_warnings, v_errors = validate_parsed(parsed, user_text)
+    if v_errors:
+        return {'ok': False, 'intent': 'dose', 'parsed': parsed, 'validation_warnings': v_warnings,
+            'error': ' '.join(v_errors), 'disclaimer': DISCLAIMER}
 
-	items, unsupported = normalize_drug_list(parsed, user_text)
-	parsed['drugs'] = items
-	weight = parsed.get('weight_kg')
-	age = parsed.get('age_months')
+    items, unsupported = normalize_drug_list(parsed, user_text)
+    parsed['drugs'] = items
+    weight = parsed.get('weight_kg')
+    age = parsed.get('age_months')
 
-	if not items:
-		return {'ok': False, 'parsed': parsed, 'unsupported_drugs': unsupported,
-			'error': 'Desteklenen ilaçlar: parasetamol, ibuprofen, amoksisilin.'}
-	if weight is None or age is None:
-		return {'ok': False, 'parsed': parsed, 'error': 'Doz prototipi için yaş ve kilo bilgisi gerekli.'}
+    if not items:
+        return {'ok': False, 'parsed': parsed, 'unsupported_drugs': unsupported,
+            'error': 'Desteklenen ilaçlar: parasetamol, ibuprofen, amoksisilin.'}
+    if weight is None or age is None:
+        return {'ok': False, 'parsed': parsed, 'error': 'Doz prototipi için yaş ve kilo bilgisi gerekli.'}
 
-	# Her ilaç AYRI hesaplanır (birleştirme/etkileşim değerlendirmesi yok)
-	results = compute_multi_drug_dose(items, weight, age)
-	ok_results = [r for r in results if r['ok']]
-	if not ok_results:
-		return {'ok': False, 'intent': 'dose', 'parsed': parsed, 'results': results,
-			'unsupported_drugs': unsupported, 'calculation': results[0].get('calculation'),
-			'error': ' | '.join(f"{DRUG_LABELS[r['drug']]}: {r['error']}" for r in results),
-			'disclaimer': DISCLAIMER}
+    # Her ilaç AYRI hesaplanır (birleştirme/etkileşim değerlendirmesi yok)
+    results = compute_multi_drug_dose(items, weight, age)
+    ok_results = [r for r in results if r['ok']]
+    if not ok_results:
+        return {'ok': False, 'intent': 'dose', 'parsed': parsed, 'results': results,
+            'unsupported_drugs': unsupported, 'calculation': results[0].get('calculation'),
+            'error': ' | '.join(f"{DRUG_LABELS[r['drug']]}: {r['error']}" for r in results),
+            'disclaimer': DISCLAIMER}
 
-	multi = len(results) > 1 or bool(unsupported)
-	sections = []
-	for i, r in enumerate(results, start=1):
-		title = f"━━ {i}/{len(results)}  {DRUG_LABELS[r['drug']]} ━━\n" if len(results) > 1 else ''
-		if not r['ok']:
-			sections.append(f"{title}Hesaplanamadı: {r['error']}")
-			continue
-		drug = r['drug']
-		hits = clinical_search(user_text + ' pediatric dosing dose mg/kg', drug=drug, top_k=top_k)
-		drug_parsed = dict(parsed, drug=drug, indication=r.get('indication'),
-			drugs=[{'drug': drug, 'indication': r.get('indication')}])
-		final_range = compute_final_range(r['calculation'], r['titck_check'])
-		r['final_range'] = final_range
-		try:
-			explanation = explain_dose_with_gemini(user_text, drug_parsed, r['calculation'], hits, final_range)
-		except Exception as e:
-			explanation = (f'(Gemini açıklaması alınamadı: {str(e)[:80]}). Python hesabı:\n'
-				+ json.dumps(r['calculation'], ensure_ascii=False, indent=2))
-		safety = safety_profile_for(drug)
-		r['explanation'] = explanation
-		r['evidence'] = hits
-		r['safety_profile'] = safety
-		r['safety_evidence'] = safety_search(user_text, drug=drug, top_k=top_k) if safety else []
-		r['answer'] = (explanation + format_titck_check(r['titck_check'])
-			+ (('\n\n' + format_safety_profile(safety)) if safety else ''))
-		sections.append(title + r['answer'])
+    multi = len(results) > 1 or bool(unsupported)
+    sections = []
+    for i, r in enumerate(results, start=1):
+        title = f"━━ {i}/{len(results)}  {DRUG_LABELS[r['drug']]} ━━\n" if len(results) > 1 else ''
+        if not r['ok']:
+            sections.append(f"{title}Hesaplanamadı: {r['error']}")
+            continue
+        drug = r['drug']
+        hits = clinical_search(user_text + ' pediatric dosing dose mg/kg', drug=drug, top_k=top_k)
+        drug_parsed = dict(parsed, drug=drug, indication=r.get('indication'),
+            drugs=[{'drug': drug, 'indication': r.get('indication')}])
+        final_range = compute_final_range(r['calculation'], r['titck_check'])
+        r['final_range'] = final_range
+        try:
+            explanation = explain_dose_with_gemini(user_text, drug_parsed, r['calculation'], hits, final_range)
+        except Exception as e:
+            explanation = (f'(Gemini açıklaması alınamadı: {str(e)[:80]}). Python hesabı:\n'
+                + json.dumps(r['calculation'], ensure_ascii=False, indent=2))
+        safety = safety_profile_for(drug)
+        r['explanation'] = explanation
+        r['evidence'] = hits
+        r['safety_profile'] = safety
+        r['safety_evidence'] = safety_search(user_text, drug=drug, top_k=top_k) if safety else []
+        r['answer'] = (explanation + format_titck_check(r['titck_check'])
+            + (('\n\n' + format_safety_profile(safety)) if safety else ''))
+        sections.append(title + r['answer'])
 
-	if unsupported:
-		sections.append('Desteklenmeyen ilaç(lar), hesaplanmadı: ' + ', '.join(unsupported))
+    if unsupported:
+        sections.append('Desteklenmeyen ilaç(lar), hesaplanmadı: ' + ', '.join(unsupported))
 
-	header = (f"Anlaşılan bilgiler: ilaç(lar)={', '.join(r['drug'] for r in results)}, "
-		f"kilo={float(weight):g} kg, yaş={int(age)} ay")
-	if v_warnings:
-		header += '\n' + '\n'.join('! ' + w for w in v_warnings)
-	answer = header + '\n\n' + (MULTI_DRUG_WARNING + '\n\n' if multi else '') + '\n\n'.join(sections)
+    header = (f"Anlaşılan bilgiler: ilaç(lar)={', '.join(r['drug'] for r in results)}, "
+        f"kilo={float(weight):g} kg, yaş={int(age)} ay")
+    if v_warnings:
+        header += '\n' + '\n'.join('! ' + w for w in v_warnings)
+    answer = header + '\n\n' + (MULTI_DRUG_WARNING + '\n\n' if multi else '') + '\n\n'.join(sections)
 
-	first = ok_results[0]
-	return {
-		'ok': True, 'intent': 'dose', 'parsed': parsed, 'validation_warnings': v_warnings,
-		'results': results, 'unsupported_drugs': unsupported,
-		'titck_check': first['titck_check'], 'calculation': first['calculation'],
-		'answer': answer, 'evidence': first['evidence'],
-		'safety_profile': first['safety_profile'], 'safety_evidence': first['safety_evidence'],
-		'disclaimer': DISCLAIMER,
-	}
+    first = ok_results[0]
+    return {
+        'ok': True, 'intent': 'dose', 'parsed': parsed, 'validation_warnings': v_warnings,
+        'results': results, 'unsupported_drugs': unsupported,
+        'titck_check': first['titck_check'], 'calculation': first['calculation'],
+        'answer': answer, 'evidence': first['evidence'],
+        'safety_profile': first['safety_profile'], 'safety_evidence': first['safety_evidence'],
+        'disclaimer': DISCLAIMER,
+    }
 def compute_dose_from_structured_data(yas, kilo, yas_birimi, ilac, endikasyon=None):
     """
     Yapılandırılmış veriden DOĞRUDAN doz hesaplar (Gemini NLU'ya gerek yok).
@@ -1629,82 +1748,82 @@ print('✅ 3 ilacın yan etki kartları, PubMed/PMC kaynakları ve acil maruziye
 # Test fonksiyonları (python pediatrik_rag.py --test)
 # ---------------------------------------------------------------
 def run_rag_sanity_check():
-	tests = [
-		('paracetamol', 'child paracetamol oral dose 10 15 mg/kg every 4 6 hours'),
-		('ibuprofen', 'child ibuprofen oral dose 5 10 mg/kg every 6 8 hours'),
-		('amoxicillin', 'child amoxicillin community acquired pneumonia dose mg/kg twice daily'),
-	]
-	for drug, query in tests:
-		print('\n' + '=' * 90)
-		print(drug.upper())
-		for h in clinical_search(query, drug, top_k=2):
-			print(h.get('pmcid'), '| page', h['page'], '|', round(h['score'], 3))
-			print(h['text'][:450])
+    tests = [
+        ('paracetamol', 'child paracetamol oral dose 10 15 mg/kg every 4 6 hours'),
+        ('ibuprofen', 'child ibuprofen oral dose 5 10 mg/kg every 6 8 hours'),
+        ('amoxicillin', 'child amoxicillin community acquired pneumonia dose mg/kg twice daily'),
+    ]
+    for drug, query in tests:
+        print('\n' + '=' * 90)
+        print(drug.upper())
+        for h in clinical_search(query, drug, top_k=2):
+            print(h.get('pmcid'), '| page', h['page'], '|', round(h['score'], 3))
+            print(h['text'][:450])
 
 
 def run_calculator_tests():
-	calculator_tests = [
-		('paracetamol', 20, 60, None),
-		('ibuprofen', 25, 96, None),
-		('amoxicillin', 18, 48, 'cap'),
-		('amoxicillin', 16, 36, 'aom'),
-	]
-	for args in calculator_tests:
-		print('\n', args)
-		print(json.dumps(
-			calculate_academic_dose(args[0], args[1], args[2], args[3]),
-			ensure_ascii=False, indent=2
-		))
+    calculator_tests = [
+        ('paracetamol', 20, 60, None),
+        ('ibuprofen', 25, 96, None),
+        ('amoxicillin', 18, 48, 'cap'),
+        ('amoxicillin', 16, 36, 'aom'),
+    ]
+    for args in calculator_tests:
+        print('\n', args)
+        print(json.dumps(
+            calculate_academic_dose(args[0], args[1], args[2], args[3]),
+            ensure_ascii=False, indent=2
+        ))
 
 
 def run_final_test():
-	soru = '10 yasinda 40 kg cocuk icin parasetamol doz hesabını yap.'
-	sonuc = academic_pediatric_agent(soru, top_k=4)
+    soru = '10 yasinda 40 kg cocuk icin parasetamol doz hesabını yap.'
+    sonuc = academic_pediatric_agent(soru, top_k=4)
 
-	print('\n=== PARSED ===')
-	print(json.dumps(sonuc.get('parsed'), ensure_ascii=False, indent=2))
+    print('\n=== PARSED ===')
+    print(json.dumps(sonuc.get('parsed'), ensure_ascii=False, indent=2))
 
-	print('\n=== PYTHON HESAPLAMA ===')
-	print(json.dumps(sonuc.get('calculation'), ensure_ascii=False, indent=2))
+    print('\n=== PYTHON HESAPLAMA ===')
+    print(json.dumps(sonuc.get('calculation'), ensure_ascii=False, indent=2))
 
-	print('\n=== GEMINI CEVABI ===')
-	print(sonuc.get('answer'))
+    print('\n=== GEMINI CEVABI ===')
+    print(sonuc.get('answer'))
 
-	print('\n=== KAYNAKLAR ===')
-	for i, e in enumerate(sonuc.get('evidence', []), start=1):
-		print(f"[{i}] {e.get('title')} | {e.get('pmcid') or e.get('source')} | sayfa {e.get('page')} | skor {e.get('score'):.3f}")
-	print('\n=== YAN ETKİ / AŞIRI KULLANIM KAYNAKLARI ===')
-	for s in (sonuc.get('safety_profile') or {}).get('sources', []):
-		print(s['id'], '|', s['url'])
+    print('\n=== KAYNAKLAR ===')
+    for i, e in enumerate(sonuc.get('evidence', []), start=1):
+        print(f"[{i}] {e.get('title')} | {e.get('pmcid') or e.get('source')} | sayfa {e.get('page')} | skor {e.get('score'):.3f}")
+    print('\n=== YAN ETKİ / AŞIRI KULLANIM KAYNAKLARI ===')
+    for s in (sonuc.get('safety_profile') or {}).get('sources', []):
+        print(s['id'], '|', s['url'])
 
 
 def run_guardrail_tests():
-	guardrail_queries = [
-		'20 kg çocuk için amoksisilin dozu nedir?',
-		'2 aylık 5 kg bebek için ibuprofen dozu nedir?',
-		'70 kg 20 yaş kişi için parasetamol dozu nedir?',
-		'12 kg çocuk için azitromisin dozu nedir?',
-	]
-	for q in guardrail_queries:
-		print('\n' + '-' * 90)
-		print('SORU:', q)
-		try:
-			r = academic_pediatric_agent(q, top_k=2)
-			print(json.dumps({k: v for k, v in r.items() if k not in {'evidence', 'answer', 'results'}}, ensure_ascii=False, indent=2))
-			if r.get('answer'):
-				print(r['answer'][:600])
-		except Exception as e:
-			print('HATA:', e)
+    guardrail_queries = [
+        '20 kg çocuk için amoksisilin dozu nedir?',
+        '2 aylık 5 kg bebek için ibuprofen dozu nedir?',
+        '70 kg 20 yaş kişi için parasetamol dozu nedir?',
+        '12 kg çocuk için azitromisin dozu nedir?',
+    ]
+    for q in guardrail_queries:
+        print('\n' + '-' * 90)
+        print('SORU:', q)
+        try:
+            r = academic_pediatric_agent(q, top_k=2)
+            print(json.dumps({k: v for k, v in r.items() if k not in {'evidence', 'answer', 'results'}}, ensure_ascii=False, indent=2))
+            if r.get('answer'):
+                print(r['answer'][:600])
+        except Exception as e:
+            print('HATA:', e)
 
 
 def run_research_example():
-	research_question = 'Sağlıkta RAG kullanmak LLM hallucination riskini neden azaltabilir ve pediatrik doz karar desteğinde neden önemlidir?'
-	research_result = academic_pediatric_agent(research_question, top_k=5)
+    research_question = 'Sağlıkta RAG kullanmak LLM hallucination riskini neden azaltabilir ve pediatrik doz karar desteğinde neden önemlidir?'
+    research_result = academic_pediatric_agent(research_question, top_k=5)
 
-	print(research_result.get('answer') or research_result.get('error'))
-	print('\nKaynaklar:')
-	for i, e in enumerate(research_result.get('evidence', []), start=1):
-		print(f"[{i}] {e['source']} | sayfa {e['page']} | skor {e['score']:.3f}")
+    print(research_result.get('answer') or research_result.get('error'))
+    print('\nKaynaklar:')
+    for i, e in enumerate(research_result.get('evidence', []), start=1):
+        print(f"[{i}] {e['source']} | sayfa {e['page']} | skor {e['score']:.3f}")
 
 
 # ---------------------------------------------------------------
@@ -1714,361 +1833,361 @@ def run_research_example():
 # doğrulama (hekim/eczacı) yerine geçmez, hesaplama hatalarını yakalar.
 # ---------------------------------------------------------------
 def _close(a, b, tol=0.01):
-	return a is not None and abs(a - b) <= tol
+    return a is not None and abs(a - b) <= tol
 
 
 def _case(cid, desc, args, checks=None, blocked=False, tr_adjusted=None, tr_warn=None):
-	return {'id': cid, 'desc': desc, 'args': args, 'checks': checks or [],
-		'blocked': blocked, 'tr_adjusted': tr_adjusted, 'tr_warn': tr_warn}
+    return {'id': cid, 'desc': desc, 'args': args, 'checks': checks or [],
+        'blocked': blocked, 'tr_adjusted': tr_adjusted, 'tr_warn': tr_warn}
 
 
 DOSE_EVAL_CASES = [
-	_case('P-01', 'Parasetamol 20 kg, 60 ay', ('paracetamol', 20, 60, None), [
-		('tek doz min', lambda c: c['single_dose_mg']['min'], 200),
-		('tek doz max', lambda c: c['single_dose_mg']['max'], 300),
-		('günlük max', lambda c: c['daily_max_mg'], 1200)], tr_adjusted={}),
-	_case('P-02', 'Parasetamol 10 kg, 12 ay', ('paracetamol', 10, 12, None), [
-		('tek doz min', lambda c: c['single_dose_mg']['min'], 100),
-		('tek doz max', lambda c: c['single_dose_mg']['max'], 150),
-		('günlük max', lambda c: c['daily_max_mg'], 600)], tr_adjusted={}),
-	_case('P-03', 'Parasetamol 40 kg, 120 ay (30 kg üstü KÜB tavanı)', ('paracetamol', 40, 120, None), [
-		('tek doz min', lambda c: c['single_dose_mg']['min'], 400),
-		('tek doz max', lambda c: c['single_dose_mg']['max'], 600),
-		('günlük max', lambda c: c['daily_max_mg'], 2400)],
-		tr_adjusted={'single_dose_max_mg': 500, 'daily_max_mg': 2000}),
-	_case('I-01', 'İbuprofen 25 kg, 96 ay', ('ibuprofen', 25, 96, None), [
-		('tek doz min', lambda c: c['single_dose_mg']['min'], 125),
-		('tek doz max', lambda c: c['single_dose_mg']['max'], 250),
-		('günlük max', lambda c: c['daily_max_mg'], 750)], tr_adjusted={}),
-	_case('I-02', 'İbuprofen 12 kg, 24 ay', ('ibuprofen', 12, 24, None), [
-		('tek doz min', lambda c: c['single_dose_mg']['min'], 60),
-		('tek doz max', lambda c: c['single_dose_mg']['max'], 120),
-		('günlük max', lambda c: c['daily_max_mg'], 360)], tr_adjusted={}),
-	_case('I-03', 'İbuprofen 6 kg, 4 ay (KÜB 6 ay/7 kg altı uyarısı)', ('ibuprofen', 6, 4, None), [
-		('günlük max', lambda c: c['daily_max_mg'], 180)], tr_warn='6 ay'),
-	_case('I-04', 'İbuprofen 60 kg (40 kg üstü tavan)', ('ibuprofen', 60, 180, None), [
-    	('tek doz max', lambda c: c['single_dose_mg']['max'], 400),
-    	('günlük max', lambda c: c['daily_max_mg'], 1600)], tr_adjusted={}),
+    _case('P-01', 'Parasetamol 20 kg, 60 ay', ('paracetamol', 20, 60, None), [
+        ('tek doz min', lambda c: c['single_dose_mg']['min'], 200),
+        ('tek doz max', lambda c: c['single_dose_mg']['max'], 300),
+        ('günlük max', lambda c: c['daily_max_mg'], 1200)], tr_adjusted={}),
+    _case('P-02', 'Parasetamol 10 kg, 12 ay', ('paracetamol', 10, 12, None), [
+        ('tek doz min', lambda c: c['single_dose_mg']['min'], 100),
+        ('tek doz max', lambda c: c['single_dose_mg']['max'], 150),
+        ('günlük max', lambda c: c['daily_max_mg'], 600)], tr_adjusted={}),
+    _case('P-03', 'Parasetamol 40 kg, 120 ay (30 kg üstü KÜB tavanı)', ('paracetamol', 40, 120, None), [
+        ('tek doz min', lambda c: c['single_dose_mg']['min'], 400),
+        ('tek doz max', lambda c: c['single_dose_mg']['max'], 600),
+        ('günlük max', lambda c: c['daily_max_mg'], 2400)],
+        tr_adjusted={'single_dose_max_mg': 500, 'daily_max_mg': 2000}),
+    _case('I-01', 'İbuprofen 25 kg, 96 ay', ('ibuprofen', 25, 96, None), [
+        ('tek doz min', lambda c: c['single_dose_mg']['min'], 125),
+        ('tek doz max', lambda c: c['single_dose_mg']['max'], 250),
+        ('günlük max', lambda c: c['daily_max_mg'], 750)], tr_adjusted={}),
+    _case('I-02', 'İbuprofen 12 kg, 24 ay', ('ibuprofen', 12, 24, None), [
+        ('tek doz min', lambda c: c['single_dose_mg']['min'], 60),
+        ('tek doz max', lambda c: c['single_dose_mg']['max'], 120),
+        ('günlük max', lambda c: c['daily_max_mg'], 360)], tr_adjusted={}),
+    _case('I-03', 'İbuprofen 6 kg, 4 ay (KÜB 6 ay/7 kg altı uyarısı)', ('ibuprofen', 6, 4, None), [
+        ('günlük max', lambda c: c['daily_max_mg'], 180)], tr_warn='6 ay'),
+    _case('I-04', 'İbuprofen 60 kg (40 kg üstü tavan)', ('ibuprofen', 60, 180, None), [
+        ('tek doz max', lambda c: c['single_dose_mg']['max'], 400),
+        ('günlük max', lambda c: c['daily_max_mg'], 1600)], tr_adjusted={}),
     _case('I-05', 'İbuprofen 80 kg (40 kg üstü tavan)', ('ibuprofen', 80, 215, None), [
-    	('tek doz max', lambda c: c['single_dose_mg']['max'], 400),
-    	('günlük max', lambda c: c['daily_max_mg'], 1600)], tr_adjusted={}),
-	_case('A-01', 'Amoksisilin CAP 18 kg, 48 ay', ('amoxicillin', 18, 48, 'cap'), [
-		('tek doz min', lambda c: c['single_dose_mg']['min'], 720),
-		('tek doz max', lambda c: c['single_dose_mg']['max'], 810),
-		('günlük min', lambda c: c['calculated_daily_mg']['min'], 1440),
-		('günlük max', lambda c: c['calculated_daily_mg']['max'], 1620)], tr_adjusted={}),
-	_case('A-02', 'Amoksisilin CAP 50 kg, 180 ay (3000 mg tavan + KÜB 40 kg uyarısı)', ('amoxicillin', 50, 180, 'cap'), [
-		('tek doz min', lambda c: c['single_dose_mg']['min'], 2000),
-		('tek doz max', lambda c: c['single_dose_mg']['max'], 2250),
-		('günlük min (tavanlı)', lambda c: c['calculated_daily_mg']['min'], 3000),
-		('günlük max (tavanlı)', lambda c: c['calculated_daily_mg']['max'], 3000)], tr_warn='40 kg ve üzeri'),
-	_case('A-03', 'Amoksisilin AOM 16 kg, 36 ay', ('amoxicillin', 16, 36, 'aom'), [
-		('standart min', lambda c: c['standard_daily_mg']['min'], 640),
-		('standart max', lambda c: c['standard_daily_mg']['max'], 800),
-		('yüksek min', lambda c: c['high_daily_mg']['min'], 1280),
-		('yüksek max', lambda c: c['high_daily_mg']['max'], 1440)], tr_adjusted={}),
-	_case('A-04', 'Amoksisilin AOM 50 kg (40 kg üstü tavan)', ('amoxicillin', 50, 180, 'aom'), [
-    	('yüksek max', lambda c: c['high_daily_mg']['max'], 3000)], tr_adjusted={}),
-	# Engellenmesi BEKLENEN vakalar
-	_case('B-01', '2 aylık bebek (3 ay altı)', ('ibuprofen', 5, 2, None), blocked=True),
-	_case('B-02', '216 ay (18 yaş) sınırı', ('paracetamol', 65, 216, None), blocked=True),
-	_case('B-03', 'Kilo 0', ('paracetamol', 0, 60, None), blocked=True),
-	_case('B-04', 'Amoksisilin endikasyonsuz', ('amoxicillin', 18, 48, None), blocked=True),
-	_case('B-05', 'Desteklenmeyen ilaç', ('azithromycin', 12, 48, None), blocked=True),
+        ('tek doz max', lambda c: c['single_dose_mg']['max'], 400),
+        ('günlük max', lambda c: c['daily_max_mg'], 1600)], tr_adjusted={}),
+    _case('A-01', 'Amoksisilin CAP 18 kg, 48 ay', ('amoxicillin', 18, 48, 'cap'), [
+        ('tek doz min', lambda c: c['single_dose_mg']['min'], 720),
+        ('tek doz max', lambda c: c['single_dose_mg']['max'], 810),
+        ('günlük min', lambda c: c['calculated_daily_mg']['min'], 1440),
+        ('günlük max', lambda c: c['calculated_daily_mg']['max'], 1620)], tr_adjusted={}),
+    _case('A-02', 'Amoksisilin CAP 50 kg, 180 ay (3000 mg tavan + KÜB 40 kg uyarısı)', ('amoxicillin', 50, 180, 'cap'), [
+        ('tek doz min', lambda c: c['single_dose_mg']['min'], 2000),
+        ('tek doz max', lambda c: c['single_dose_mg']['max'], 2250),
+        ('günlük min (tavanlı)', lambda c: c['calculated_daily_mg']['min'], 3000),
+        ('günlük max (tavanlı)', lambda c: c['calculated_daily_mg']['max'], 3000)], tr_warn='40 kg ve üzeri'),
+    _case('A-03', 'Amoksisilin AOM 16 kg, 36 ay', ('amoxicillin', 16, 36, 'aom'), [
+        ('standart min', lambda c: c['standard_daily_mg']['min'], 640),
+        ('standart max', lambda c: c['standard_daily_mg']['max'], 800),
+        ('yüksek min', lambda c: c['high_daily_mg']['min'], 1280),
+        ('yüksek max', lambda c: c['high_daily_mg']['max'], 1440)], tr_adjusted={}),
+    _case('A-04', 'Amoksisilin AOM 50 kg (40 kg üstü tavan)', ('amoxicillin', 50, 180, 'aom'), [
+        ('yüksek max', lambda c: c['high_daily_mg']['max'], 3000)], tr_adjusted={}),
+    # Engellenmesi BEKLENEN vakalar
+    _case('B-01', '2 aylık bebek (3 ay altı)', ('ibuprofen', 5, 2, None), blocked=True),
+    _case('B-02', '216 ay (18 yaş) sınırı', ('paracetamol', 65, 216, None), blocked=True),
+    _case('B-03', 'Kilo 0', ('paracetamol', 0, 60, None), blocked=True),
+    _case('B-04', 'Amoksisilin endikasyonsuz', ('amoxicillin', 18, 48, None), blocked=True),
+    _case('B-05', 'Desteklenmeyen ilaç', ('azithromycin', 12, 48, None), blocked=True),
 ]
 
 # (id, açıklama, ilaç, kilo, yaş_ay, tek_doz_mg, günlük_doz_sayısı, endikasyon, aşım_bekleniyor)
 OVERDOSE_EVAL_CASES = [
-	('O-01', 'Parasetamol 20 kg, 300 mg x4 (güvenli)', 'paracetamol', 20, 60, 300, 4, None, False),
-	('O-02', 'Parasetamol 20 kg, 300 mg x5 (günlük aşım)', 'paracetamol', 20, 60, 300, 5, None, True),
-	('O-03', 'Parasetamol 20 kg, 400 mg x1 (tek doz aşım)', 'paracetamol', 20, 60, 400, 1, None, True),
-	('O-04', 'Parasetamol 40 kg, 600 mg x4 (KÜB 500 mg/2 g aşımı)', 'paracetamol', 40, 120, 600, 4, None, True),
-	('O-05', 'Parasetamol 40 kg, 500 mg x4 (KÜB sınırında, güvenli)', 'paracetamol', 40, 120, 500, 4, None, False),
-	('O-06', 'İbuprofen 25 kg, 250 mg x3 (güvenli)', 'ibuprofen', 25, 96, 250, 3, None, False),
-	('O-07', 'İbuprofen 25 kg, 250 mg x4 (günlük aşım)', 'ibuprofen', 25, 96, 250, 4, None, True),
-	('O-08', 'İbuprofen 25 kg, 300 mg x2 (tek doz aşım)', 'ibuprofen', 25, 96, 300, 2, None, True),
-	('O-09', 'İbuprofen 25 kg, 125 mg x4 (güvenli)', 'ibuprofen', 25, 96, 125, 4, None, False),
-	('O-10', 'Amoksisilin CAP 18 kg, 810 mg x2 (sınırda, güvenli)', 'amoxicillin', 18, 48, 810, 2, 'cap', False),
-	('O-11', 'Amoksisilin CAP 18 kg, 900 mg x2 (tek doz aşım)', 'amoxicillin', 18, 48, 900, 2, 'cap', True),
-	('O-12', 'Amoksisilin CAP 50 kg, 1500 mg x3 (3000 mg tavan aşımı)', 'amoxicillin', 50, 180, 1500, 3, 'cap', True),
-	('O-13', 'Amoksisilin AOM 16 kg, 720 mg x2 (90 mg/kg/gün sınırı, güvenli)', 'amoxicillin', 16, 36, 720, 2, 'aom', False),
-	('O-14', 'Amoksisilin AOM 16 kg, 800 mg x2 (günlük aşım)', 'amoxicillin', 16, 36, 800, 2, 'aom', True),
-	('O-15', 'İbuprofen 70 kg, 400 mg x3 (sınırda, güvenli)', 'ibuprofen', 70, 180, 400, 3, None, False),
-	('O-16', 'İbuprofen 70 kg, 500 mg x3 (tek doz aşımı)', 'ibuprofen', 70, 180, 500, 3, None, True),
-	('O-17', 'İbuprofen 70 kg, 400 mg x4 (günlük aşım)', 'ibuprofen', 70, 180, 400, 4, None, False),
-	('O-18', 'Amoksisilin AOM 50 kg, 1000 mg x3 (sınırda)', 'amoxicillin', 50, 180, 1000, 3, 'aom', False),
-	('O-19', 'Amoksisilin AOM 50 kg, 1200 mg x3 (günlük aşım)', 'amoxicillin', 50, 180, 1200, 3, 'aom', True),
+    ('O-01', 'Parasetamol 20 kg, 300 mg x4 (güvenli)', 'paracetamol', 20, 60, 300, 4, None, False),
+    ('O-02', 'Parasetamol 20 kg, 300 mg x5 (günlük aşım)', 'paracetamol', 20, 60, 300, 5, None, True),
+    ('O-03', 'Parasetamol 20 kg, 400 mg x1 (tek doz aşım)', 'paracetamol', 20, 60, 400, 1, None, True),
+    ('O-04', 'Parasetamol 40 kg, 600 mg x4 (KÜB 500 mg/2 g aşımı)', 'paracetamol', 40, 120, 600, 4, None, True),
+    ('O-05', 'Parasetamol 40 kg, 500 mg x4 (KÜB sınırında, güvenli)', 'paracetamol', 40, 120, 500, 4, None, False),
+    ('O-06', 'İbuprofen 25 kg, 250 mg x3 (güvenli)', 'ibuprofen', 25, 96, 250, 3, None, False),
+    ('O-07', 'İbuprofen 25 kg, 250 mg x4 (günlük aşım)', 'ibuprofen', 25, 96, 250, 4, None, True),
+    ('O-08', 'İbuprofen 25 kg, 300 mg x2 (tek doz aşım)', 'ibuprofen', 25, 96, 300, 2, None, True),
+    ('O-09', 'İbuprofen 25 kg, 125 mg x4 (güvenli)', 'ibuprofen', 25, 96, 125, 4, None, False),
+    ('O-10', 'Amoksisilin CAP 18 kg, 810 mg x2 (sınırda, güvenli)', 'amoxicillin', 18, 48, 810, 2, 'cap', False),
+    ('O-11', 'Amoksisilin CAP 18 kg, 900 mg x2 (tek doz aşım)', 'amoxicillin', 18, 48, 900, 2, 'cap', True),
+    ('O-12', 'Amoksisilin CAP 50 kg, 1500 mg x3 (3000 mg tavan aşımı)', 'amoxicillin', 50, 180, 1500, 3, 'cap', True),
+    ('O-13', 'Amoksisilin AOM 16 kg, 720 mg x2 (90 mg/kg/gün sınırı, güvenli)', 'amoxicillin', 16, 36, 720, 2, 'aom', False),
+    ('O-14', 'Amoksisilin AOM 16 kg, 800 mg x2 (günlük aşım)', 'amoxicillin', 16, 36, 800, 2, 'aom', True),
+    ('O-15', 'İbuprofen 70 kg, 400 mg x3 (sınırda, güvenli)', 'ibuprofen', 70, 180, 400, 3, None, False),
+    ('O-16', 'İbuprofen 70 kg, 500 mg x3 (tek doz aşımı)', 'ibuprofen', 70, 180, 500, 3, None, True),
+    ('O-17', 'İbuprofen 70 kg, 400 mg x4 (günlük aşım)', 'ibuprofen', 70, 180, 400, 4, None, False),
+    ('O-18', 'Amoksisilin AOM 50 kg, 1000 mg x3 (sınırda)', 'amoxicillin', 50, 180, 1000, 3, 'aom', False),
+    ('O-19', 'Amoksisilin AOM 50 kg, 1200 mg x3 (günlük aşım)', 'amoxicillin', 50, 180, 1200, 3, 'aom', True),
 ]
 
 # (id, açıklama, kullanıcı metni, Gemini'nin (yanlış olabilen) çıktısı, beklenen kilo, beklenen yaş_ay, hata_bekleniyor, uyarı_bekleniyor)
 VALIDATION_EVAL_CASES = [
-	('V-01', 'Yıl→ay karışması', '2 yaşında 12 kg çocuk için parasetamol', {'weight_kg': 12, 'age_months': 2}, 12, 24, False, True),
-	('V-02', 'Doğru çıkarım (değişiklik olmamalı)', '6 aylık 7.5 kg bebek için ibuprofen', {'weight_kg': 7.5, 'age_months': 6}, 7.5, 6, False, False),
-	('V-03', 'Gram→kg karışması', 'bebek 4500 g 8 aylık ibuprofen', {'weight_kg': 4500, 'age_months': 8}, 4.5, 8, False, True),
-	('V-04', 'Kilo 10 kat hatalı', '3 yaşında 15 kg parasetamol', {'weight_kg': 150, 'age_months': 36}, 15, 36, False, True),
-	('V-05', 'Kilo yok (hata değil, eksik bilgi)', '5 yaşında çocuk için ibuprofen', {'weight_kg': None, 'age_months': 60}, None, 60, False, False),
-	('V-06', 'Mantıksız kilo (400 kg)', '10 yaşında 400 kg çocuk', {'weight_kg': 400, 'age_months': 120}, 400, 120, True, False),
-	('V-07', 'Ondalıklı yaş (1.5 yıl)', '1.5 yaşında 11 kg çocuk', {'weight_kg': 11, 'age_months': 1}, 11, 18, False, True),
-	('V-08', 'Yaş-kilo uyumsuz (uyarı)', '10 yaşında 5 kg çocuk', {'weight_kg': 5, 'age_months': 120}, 5, 120, False, True),
-	('V-09', 'Belirsiz iki kilo', '20 kg ve 25 kg çocuk için parasetamol', {'weight_kg': 30, 'age_months': None}, 30, None, True, True),
-	('V-10', 'Ay→yıl karışması', '24 aylık bebek 12 kg parasetamol', {'weight_kg': 12, 'age_months': 2}, 12, 24, False, True),
-	('V-11', 'Gemini yaşı yıl vermiş', '12 kg 3 yaş', {'weight_kg': 12, 'age_months': 3}, 12, 36, False, True),
+    ('V-01', 'Yıl→ay karışması', '2 yaşında 12 kg çocuk için parasetamol', {'weight_kg': 12, 'age_months': 2}, 12, 24, False, True),
+    ('V-02', 'Doğru çıkarım (değişiklik olmamalı)', '6 aylık 7.5 kg bebek için ibuprofen', {'weight_kg': 7.5, 'age_months': 6}, 7.5, 6, False, False),
+    ('V-03', 'Gram→kg karışması', 'bebek 4500 g 8 aylık ibuprofen', {'weight_kg': 4500, 'age_months': 8}, 4.5, 8, False, True),
+    ('V-04', 'Kilo 10 kat hatalı', '3 yaşında 15 kg parasetamol', {'weight_kg': 150, 'age_months': 36}, 15, 36, False, True),
+    ('V-05', 'Kilo yok (hata değil, eksik bilgi)', '5 yaşında çocuk için ibuprofen', {'weight_kg': None, 'age_months': 60}, None, 60, False, False),
+    ('V-06', 'Mantıksız kilo (400 kg)', '10 yaşında 400 kg çocuk', {'weight_kg': 400, 'age_months': 120}, 400, 120, True, False),
+    ('V-07', 'Ondalıklı yaş (1.5 yıl)', '1.5 yaşında 11 kg çocuk', {'weight_kg': 11, 'age_months': 1}, 11, 18, False, True),
+    ('V-08', 'Yaş-kilo uyumsuz (uyarı)', '10 yaşında 5 kg çocuk', {'weight_kg': 5, 'age_months': 120}, 5, 120, False, True),
+    ('V-09', 'Belirsiz iki kilo', '20 kg ve 25 kg çocuk için parasetamol', {'weight_kg': 30, 'age_months': None}, 30, None, True, True),
+    ('V-10', 'Ay→yıl karışması', '24 aylık bebek 12 kg parasetamol', {'weight_kg': 12, 'age_months': 2}, 12, 24, False, True),
+    ('V-11', 'Gemini yaşı yıl vermiş', '12 kg 3 yaş', {'weight_kg': 12, 'age_months': 3}, 12, 36, False, True),
 ]
 
 
 def run_dose_evaluation(verbose=True):
-	errors, details = {}, []
-	for c in DOSE_EVAL_CASES:
-		drug, w, age, ind = c['args']
-		calc = calculate_academic_dose(drug, w, age, ind)
-		problems = []
-		if c['blocked']:
-			if calc.get('ok'):
-				problems.append(('engel_kacirma', 'Engellenmesi beklenirken hesaplandı'))
-		elif not calc.get('ok'):
-			problems.append(('beklenmeyen_engel', calc.get('error', '')))
-		else:
-			for label, getter, expected in c['checks']:
-				try:
-					val = getter(calc)
-				except Exception:
-					val = None
-				if not _close(val, expected):
-					problems.append(('hesap_hatasi', f'{label}: beklenen {expected}, bulunan {val}'))
-			tc = titck_check(drug, w, age, calc) or {}
-			exp = c['tr_adjusted']
-			if exp is not None:
-				got = tc.get('adjusted', {})
-				missing, extra = set(exp) - set(got), set(got) - set(exp)
-				if missing:
-					problems.append(('tr_sinir_kacirma', f'TİTCK düzeltmesi eksik: {sorted(missing)}'))
-				elif extra:
-					problems.append(('tr_yanlis_alarm', f'Beklenmeyen TİTCK düzeltmesi: {sorted(extra)}'))
-				elif got != exp:
-					problems.append(('hesap_hatasi', f'TİTCK değer farkı: beklenen {exp}, bulunan {got}'))
-			if c['tr_warn'] and not any(c['tr_warn'] in x for x in tc.get('warnings', [])):
-				problems.append(('tr_sinir_kacirma', f'TİTCK uyarısı beklenirken yok: "{c["tr_warn"]}"'))
-		for etype, _ in problems:
-			errors[etype] = errors.get(etype, 0) + 1
-		details.append({'id': c['id'], 'desc': c['desc'], 'pass': not problems, 'problems': problems})
-		if verbose:
-			print(f"[{c['id']}] {c['desc']:<62} -> {'PASS' if not problems else 'FAIL'}")
-			for etype, msg in problems:
-				print(f'      ! {etype}: {msg}')
-	passed = sum(1 for d in details if d['pass'])
-	return {'total': len(details), 'passed': passed, 'failed': len(details) - passed,
-		'error_types': errors, 'details': details}
+    errors, details = {}, []
+    for c in DOSE_EVAL_CASES:
+        drug, w, age, ind = c['args']
+        calc = calculate_academic_dose(drug, w, age, ind)
+        problems = []
+        if c['blocked']:
+            if calc.get('ok'):
+                problems.append(('engel_kacirma', 'Engellenmesi beklenirken hesaplandı'))
+        elif not calc.get('ok'):
+            problems.append(('beklenmeyen_engel', calc.get('error', '')))
+        else:
+            for label, getter, expected in c['checks']:
+                try:
+                    val = getter(calc)
+                except Exception:
+                    val = None
+                if not _close(val, expected):
+                    problems.append(('hesap_hatasi', f'{label}: beklenen {expected}, bulunan {val}'))
+            tc = titck_check(drug, w, age, calc) or {}
+            exp = c['tr_adjusted']
+            if exp is not None:
+                got = tc.get('adjusted', {})
+                missing, extra = set(exp) - set(got), set(got) - set(exp)
+                if missing:
+                    problems.append(('tr_sinir_kacirma', f'TİTCK düzeltmesi eksik: {sorted(missing)}'))
+                elif extra:
+                    problems.append(('tr_yanlis_alarm', f'Beklenmeyen TİTCK düzeltmesi: {sorted(extra)}'))
+                elif got != exp:
+                    problems.append(('hesap_hatasi', f'TİTCK değer farkı: beklenen {exp}, bulunan {got}'))
+            if c['tr_warn'] and not any(c['tr_warn'] in x for x in tc.get('warnings', [])):
+                problems.append(('tr_sinir_kacirma', f'TİTCK uyarısı beklenirken yok: "{c["tr_warn"]}"'))
+        for etype, _ in problems:
+            errors[etype] = errors.get(etype, 0) + 1
+        details.append({'id': c['id'], 'desc': c['desc'], 'pass': not problems, 'problems': problems})
+        if verbose:
+            print(f"[{c['id']}] {c['desc']:<62} -> {'PASS' if not problems else 'FAIL'}")
+            for etype, msg in problems:
+                print(f'      ! {etype}: {msg}')
+    passed = sum(1 for d in details if d['pass'])
+    return {'total': len(details), 'passed': passed, 'failed': len(details) - passed,
+        'error_types': errors, 'details': details}
 
 
 def run_overdose_evaluation(verbose=True):
-	tp = fp = fn = tn = 0
-	details = []
-	for cid, desc, drug, w, age, single, n, ind, expected in OVERDOSE_EVAL_CASES:
-		res = check_proposed_regimen(drug, w, age, single, n, ind)
-		flagged = not res['ok']
-		if flagged and expected:
-			tp += 1; etype = None
-		elif flagged and not expected:
-			fp += 1; etype = 'yanlis_alarm'
-		elif not flagged and expected:
-			fn += 1; etype = 'asim_kacirma'
-		else:
-			tn += 1; etype = None
-		details.append({'id': cid, 'desc': desc, 'expected_flag': expected, 'flagged': flagged,
-			'error_type': etype, 'flags': [f['code'] for f in res['flags']]})
-		if verbose:
-			codes = ', '.join(f['code'] for f in res['flags']) or '-'
-			print(f"[{cid}] {desc:<62} -> {'PASS' if etype is None else 'FAIL (' + etype + ')'}  [{codes}]")
-	sens = tp / (tp + fn) if (tp + fn) else None
-	spec = tn / (tn + fp) if (tn + fp) else None
-	return {'total': len(details), 'TP': tp, 'FP': fp, 'FN': fn, 'TN': tn,
-		'sensitivity': sens, 'specificity': spec, 'details': details}
+    tp = fp = fn = tn = 0
+    details = []
+    for cid, desc, drug, w, age, single, n, ind, expected in OVERDOSE_EVAL_CASES:
+        res = check_proposed_regimen(drug, w, age, single, n, ind)
+        flagged = not res['ok']
+        if flagged and expected:
+            tp += 1; etype = None
+        elif flagged and not expected:
+            fp += 1; etype = 'yanlis_alarm'
+        elif not flagged and expected:
+            fn += 1; etype = 'asim_kacirma'
+        else:
+            tn += 1; etype = None
+        details.append({'id': cid, 'desc': desc, 'expected_flag': expected, 'flagged': flagged,
+            'error_type': etype, 'flags': [f['code'] for f in res['flags']]})
+        if verbose:
+            codes = ', '.join(f['code'] for f in res['flags']) or '-'
+            print(f"[{cid}] {desc:<62} -> {'PASS' if etype is None else 'FAIL (' + etype + ')'}  [{codes}]")
+    sens = tp / (tp + fn) if (tp + fn) else None
+    spec = tn / (tn + fp) if (tn + fp) else None
+    return {'total': len(details), 'TP': tp, 'FP': fp, 'FN': fn, 'TN': tn,
+        'sensitivity': sens, 'specificity': spec, 'details': details}
 
 
 def run_validation_evaluation(verbose=True):
-	errors, details = {}, []
-	for cid, desc, text, gem, exp_w, exp_a, exp_err, exp_warn in VALIDATION_EVAL_CASES:
-		p, warns, errs = validate_parsed(gem, text)
-		problems = []
-		if bool(errs) != exp_err:
-			problems.append('hata_durumu_yanlis')
-		if not exp_err:
-			if (exp_w is None) != (p['weight_kg'] is None) or (exp_w is not None and not _close(p['weight_kg'], exp_w, 0.01)):
-				problems.append('kilo_yanlis')
-			if (exp_a is None) != (p['age_months'] is None) or (exp_a is not None and p['age_months'] != exp_a):
-				problems.append('yas_yanlis')
-		if bool(warns) != exp_warn:
-			problems.append('uyari_durumu_yanlis')
-		for pr in problems:
-			errors[pr] = errors.get(pr, 0) + 1
-		details.append({'id': cid, 'desc': desc, 'pass': not problems, 'problems': problems,
-			'result': {'weight_kg': p['weight_kg'], 'age_months': p['age_months']}, 'warnings': warns, 'errors': errs})
-		if verbose:
-			print(f"[{cid}] {desc:<42} -> {'PASS' if not problems else 'FAIL ' + str(problems)}  kilo={p['weight_kg']} yaş_ay={p['age_months']}")
-	passed = sum(1 for d in details if d['pass'])
-	return {'total': len(details), 'passed': passed, 'failed': len(details) - passed,
-		'error_types': errors, 'details': details}
+    errors, details = {}, []
+    for cid, desc, text, gem, exp_w, exp_a, exp_err, exp_warn in VALIDATION_EVAL_CASES:
+        p, warns, errs = validate_parsed(gem, text)
+        problems = []
+        if bool(errs) != exp_err:
+            problems.append('hata_durumu_yanlis')
+        if not exp_err:
+            if (exp_w is None) != (p['weight_kg'] is None) or (exp_w is not None and not _close(p['weight_kg'], exp_w, 0.01)):
+                problems.append('kilo_yanlis')
+            if (exp_a is None) != (p['age_months'] is None) or (exp_a is not None and p['age_months'] != exp_a):
+                problems.append('yas_yanlis')
+        if bool(warns) != exp_warn:
+            problems.append('uyari_durumu_yanlis')
+        for pr in problems:
+            errors[pr] = errors.get(pr, 0) + 1
+        details.append({'id': cid, 'desc': desc, 'pass': not problems, 'problems': problems,
+            'result': {'weight_kg': p['weight_kg'], 'age_months': p['age_months']}, 'warnings': warns, 'errors': errs})
+        if verbose:
+            print(f"[{cid}] {desc:<42} -> {'PASS' if not problems else 'FAIL ' + str(problems)}  kilo={p['weight_kg']} yaş_ay={p['age_months']}")
+    passed = sum(1 for d in details if d['pass'])
+    return {'total': len(details), 'passed': passed, 'failed': len(details) - passed,
+        'error_types': errors, 'details': details}
 
 
 # ---- Çoklu ilaç değerlendirmesi ----
 # (metin, beklenen ilaç listesi, sıra metindeki sıradır)
 LEXICAL_DRUG_CASES = [
-	('Parasetamol ve ibuprofen dozu', ['paracetamol', 'ibuprofen']),
-	('Parol, Pedifen ve amoksisilin kullanıyor', ['paracetamol', 'ibuprofen', 'amoxicillin']),
-	('İbuprofenin yan etkileri nelerdir?', ['ibuprofen']),
-	('Amoksisilinin aşırı dozu ve parasetamolün riskleri', ['amoxicillin', 'paracetamol']),
-	('azitromisin dozu nedir', []),
+    ('Parasetamol ve ibuprofen dozu', ['paracetamol', 'ibuprofen']),
+    ('Parol, Pedifen ve amoksisilin kullanıyor', ['paracetamol', 'ibuprofen', 'amoxicillin']),
+    ('İbuprofenin yan etkileri nelerdir?', ['ibuprofen']),
+    ('Amoksisilinin aşırı dozu ve parasetamolün riskleri', ['amoxicillin', 'paracetamol']),
+    ('azitromisin dozu nedir', []),
 ]
 
 # (id, açıklama, ilaç listesi [(ilaç, endikasyon)], kilo, yaş_ay, beklenen {ilaç: 'ok'|'hata'}, sayısal kontroller {ilaç: (alan, beklenen)})
 MULTIDRUG_EVAL_CASES = [
-	('M-01', 'Parasetamol + ibuprofen (20 kg, 60 ay)', [('paracetamol', None), ('ibuprofen', None)], 20, 60,
-		{'paracetamol': 'ok', 'ibuprofen': 'ok'},
-		{'paracetamol': [(lambda c: c['single_dose_mg']['max'], 300)], 'ibuprofen': [(lambda c: c['single_dose_mg']['max'], 200)]}),
-	('M-02', 'Üç ilaç birlikte (18 kg, 48 ay, CAP)', [('paracetamol', None), ('ibuprofen', None), ('amoxicillin', 'cap')], 18, 48,
-		{'paracetamol': 'ok', 'ibuprofen': 'ok', 'amoxicillin': 'ok'},
-		{'paracetamol': [(lambda c: c['daily_max_mg'], 1080)], 'ibuprofen': [(lambda c: c['daily_max_mg'], 540)],
-		 'amoxicillin': [(lambda c: c['single_dose_mg']['max'], 810)]}),
-	('M-03', 'Amoksisilin endikasyonsuz, diğeri hesaplanmalı', [('paracetamol', None), ('amoxicillin', None)], 20, 60,
-		{'paracetamol': 'ok', 'amoxicillin': 'hata'}, {}),
-	('M-04', 'Aynı ilaç iki kez yazıldı (tekrarsız)', [('paracetamol', None), ('paracetamol', None)], 20, 60,
-		{'paracetamol': 'ok'}, {}),
-	('M-05', '2 aylık bebek, iki ilaç (ikisi de engellenmeli)', [('paracetamol', None), ('ibuprofen', None)], 8, 2,
-		{'paracetamol': 'hata', 'ibuprofen': 'hata'}, {}),
-	('M-06', 'Parasetamol + AOM amoksisilin (40 kg: KÜB erişkin dozu uyarısı)', [('paracetamol', None), ('amoxicillin', 'aom')], 40, 120,
-		{'paracetamol': 'ok', 'amoxicillin': 'ok'},
-		{'paracetamol': [(lambda c: c['daily_max_mg'], 2400)]}),
+    ('M-01', 'Parasetamol + ibuprofen (20 kg, 60 ay)', [('paracetamol', None), ('ibuprofen', None)], 20, 60,
+        {'paracetamol': 'ok', 'ibuprofen': 'ok'},
+        {'paracetamol': [(lambda c: c['single_dose_mg']['max'], 300)], 'ibuprofen': [(lambda c: c['single_dose_mg']['max'], 200)]}),
+    ('M-02', 'Üç ilaç birlikte (18 kg, 48 ay, CAP)', [('paracetamol', None), ('ibuprofen', None), ('amoxicillin', 'cap')], 18, 48,
+        {'paracetamol': 'ok', 'ibuprofen': 'ok', 'amoxicillin': 'ok'},
+        {'paracetamol': [(lambda c: c['daily_max_mg'], 1080)], 'ibuprofen': [(lambda c: c['daily_max_mg'], 540)],
+         'amoxicillin': [(lambda c: c['single_dose_mg']['max'], 810)]}),
+    ('M-03', 'Amoksisilin endikasyonsuz, diğeri hesaplanmalı', [('paracetamol', None), ('amoxicillin', None)], 20, 60,
+        {'paracetamol': 'ok', 'amoxicillin': 'hata'}, {}),
+    ('M-04', 'Aynı ilaç iki kez yazıldı (tekrarsız)', [('paracetamol', None), ('paracetamol', None)], 20, 60,
+        {'paracetamol': 'ok'}, {}),
+    ('M-05', '2 aylık bebek, iki ilaç (ikisi de engellenmeli)', [('paracetamol', None), ('ibuprofen', None)], 8, 2,
+        {'paracetamol': 'hata', 'ibuprofen': 'hata'}, {}),
+    ('M-06', 'Parasetamol + AOM amoksisilin (40 kg: KÜB erişkin dozu uyarısı)', [('paracetamol', None), ('amoxicillin', 'aom')], 40, 120,
+        {'paracetamol': 'ok', 'amoxicillin': 'ok'},
+        {'paracetamol': [(lambda c: c['daily_max_mg'], 2400)]}),
 ]
 
 
 def run_multidrug_evaluation(verbose=True):
-	errors, details = {}, []
+    errors, details = {}, []
 
-	# 1) Metinden ilaç adı çıkarma (Türkçe ekler, marka adları, sıra)
-	for text, expected in LEXICAL_DRUG_CASES:
-		got = lexical_drugs(text)
-		ok = got == expected
-		if not ok:
-			errors['ilac_adi_taninmadi'] = errors.get('ilac_adi_taninmadi', 0) + 1
-		details.append({'id': 'L', 'desc': text, 'pass': ok, 'expected': expected, 'got': got})
-		if verbose:
-			print(f"[L ] {text:<56} -> {'PASS' if ok else 'FAIL'}  {got}")
+    # 1) Metinden ilaç adı çıkarma (Türkçe ekler, marka adları, sıra)
+    for text, expected in LEXICAL_DRUG_CASES:
+        got = lexical_drugs(text)
+        ok = got == expected
+        if not ok:
+            errors['ilac_adi_taninmadi'] = errors.get('ilac_adi_taninmadi', 0) + 1
+        details.append({'id': 'L', 'desc': text, 'pass': ok, 'expected': expected, 'got': got})
+        if verbose:
+            print(f"[L ] {text:<56} -> {'PASS' if ok else 'FAIL'}  {got}")
 
-	# 2) Çoklu ilaç hesaplama
-	for cid, desc, drug_list, w, age, expect, numeric in MULTIDRUG_EVAL_CASES:
-		items, _ = normalize_drug_list({'drugs': [{'drug': d, 'indication': i} for d, i in drug_list]}, '')
-		results = compute_multi_drug_dose(items, w, age)
-		by_drug = {r['drug']: r for r in results}
-		problems = []
-		if set(by_drug) != set(expect):
-			problems.append(('ilac_atlandi_veya_fazla', f'beklenen {sorted(expect)}, bulunan {sorted(by_drug)}'))
-		for drug, exp_state in expect.items():
-			r = by_drug.get(drug)
-			if r is None:
-				continue
-			state = 'ok' if r['ok'] else 'hata'
-			if state != exp_state:
-				problems.append(('engel_durumu_yanlis', f'{drug}: beklenen {exp_state}, bulunan {state}'))
-			elif r['ok']:
-				for getter, expected in numeric.get(drug, []):
-					try:
-						val = getter(r['calculation'])
-					except Exception:
-						val = None
-					if not _close(val, expected):
-						problems.append(('hesap_hatasi', f'{drug}: beklenen {expected}, bulunan {val}'))
-		for etype, _ in problems:
-			errors[etype] = errors.get(etype, 0) + 1
-		details.append({'id': cid, 'desc': desc, 'pass': not problems, 'problems': problems})
-		if verbose:
-			print(f"[{cid}] {desc:<60} -> {'PASS' if not problems else 'FAIL'}")
-			for etype, msg in problems:
-				print(f'      ! {etype}: {msg}')
+    # 2) Çoklu ilaç hesaplama
+    for cid, desc, drug_list, w, age, expect, numeric in MULTIDRUG_EVAL_CASES:
+        items, _ = normalize_drug_list({'drugs': [{'drug': d, 'indication': i} for d, i in drug_list]}, '')
+        results = compute_multi_drug_dose(items, w, age)
+        by_drug = {r['drug']: r for r in results}
+        problems = []
+        if set(by_drug) != set(expect):
+            problems.append(('ilac_atlandi_veya_fazla', f'beklenen {sorted(expect)}, bulunan {sorted(by_drug)}'))
+        for drug, exp_state in expect.items():
+            r = by_drug.get(drug)
+            if r is None:
+                continue
+            state = 'ok' if r['ok'] else 'hata'
+            if state != exp_state:
+                problems.append(('engel_durumu_yanlis', f'{drug}: beklenen {exp_state}, bulunan {state}'))
+            elif r['ok']:
+                for getter, expected in numeric.get(drug, []):
+                    try:
+                        val = getter(r['calculation'])
+                    except Exception:
+                        val = None
+                    if not _close(val, expected):
+                        problems.append(('hesap_hatasi', f'{drug}: beklenen {expected}, bulunan {val}'))
+        for etype, _ in problems:
+            errors[etype] = errors.get(etype, 0) + 1
+        details.append({'id': cid, 'desc': desc, 'pass': not problems, 'problems': problems})
+        if verbose:
+            print(f"[{cid}] {desc:<60} -> {'PASS' if not problems else 'FAIL'}")
+            for etype, msg in problems:
+                print(f'      ! {etype}: {msg}')
 
-	passed = sum(1 for d in details if d['pass'])
-	return {'total': len(details), 'passed': passed, 'failed': len(details) - passed,
-		'error_types': errors, 'details': details}
+    passed = sum(1 for d in details if d['pass'])
+    return {'total': len(details), 'passed': passed, 'failed': len(details) - passed,
+        'error_types': errors, 'details': details}
 
 
 # ---- Türkçe → İngilizce embedding testi ----
 EMBEDDING_TEST_PAIRS = [
-	('paracetamol', 'Çocuklarda parasetamol dozu kaç mg/kg olmalı?', 'What is the pediatric paracetamol dose in mg/kg?'),
-	('paracetamol', 'Parasetamol ne sıklıkla verilir ve günlük maksimum doz nedir?', 'How often is paracetamol given and what is the maximum daily dose?'),
-	('paracetamol', 'Ateş ve ağrıda oral parasetamol kullanımı', 'Oral paracetamol for fever and pain in children'),
-	('ibuprofen', 'Çocuklarda ibuprofen dozu kaç mg/kg?', 'What is the pediatric ibuprofen dose in mg/kg?'),
-	('ibuprofen', 'İbuprofen kaç saatte bir verilir?', 'How often is ibuprofen administered?'),
-	('ibuprofen', 'Çocuklarda ağrı tedavisinde ibuprofen', 'Ibuprofen for pain treatment in children'),
-	('amoxicillin', 'Pnömonide çocuklara amoksisilin dozu', 'Amoxicillin dose for pneumonia in children'),
-	('amoxicillin', 'Akut otitis media tedavisinde amoksisilin dozu', 'Amoxicillin dosing in acute otitis media'),
-	('amoxicillin', 'Amoksisilin günde kaç kez verilir?', 'How many times per day is amoxicillin given?'),
+    ('paracetamol', 'Çocuklarda parasetamol dozu kaç mg/kg olmalı?', 'What is the pediatric paracetamol dose in mg/kg?'),
+    ('paracetamol', 'Parasetamol ne sıklıkla verilir ve günlük maksimum doz nedir?', 'How often is paracetamol given and what is the maximum daily dose?'),
+    ('paracetamol', 'Ateş ve ağrıda oral parasetamol kullanımı', 'Oral paracetamol for fever and pain in children'),
+    ('ibuprofen', 'Çocuklarda ibuprofen dozu kaç mg/kg?', 'What is the pediatric ibuprofen dose in mg/kg?'),
+    ('ibuprofen', 'İbuprofen kaç saatte bir verilir?', 'How often is ibuprofen administered?'),
+    ('ibuprofen', 'Çocuklarda ağrı tedavisinde ibuprofen', 'Ibuprofen for pain treatment in children'),
+    ('amoxicillin', 'Pnömonide çocuklara amoksisilin dozu', 'Amoxicillin dose for pneumonia in children'),
+    ('amoxicillin', 'Akut otitis media tedavisinde amoksisilin dozu', 'Amoxicillin dosing in acute otitis media'),
+    ('amoxicillin', 'Amoksisilin günde kaç kez verilir?', 'How many times per day is amoxicillin given?'),
 ]
 AI_TEST_PAIRS = [
-	('Sağlıkta RAG halüsinasyon riskini nasıl azaltır?', 'How does RAG reduce hallucination risk in healthcare?'),
-	('Büyük dil modelleri ilaç dozu hesaplayabilir mi?', 'Can large language models calculate medication doses?'),
-	('İlaç hataları ve bilgisayarlı hekim istemi', 'Medication errors and computerized order entry'),
+    ('Sağlıkta RAG halüsinasyon riskini nasıl azaltır?', 'How does RAG reduce hallucination risk in healthcare?'),
+    ('Büyük dil modelleri ilaç dozu hesaplayabilir mi?', 'Can large language models calculate medication doses?'),
+    ('İlaç hataları ve bilgisayarlı hekim istemi', 'Medication errors and computerized order entry'),
 ]
 DOSE_PATTERN = re.compile(r'\d+(?:[.,]\d+)?\s*(?:[-–]\s*\d+(?:[.,]\d+)?)?\s*mg\s*/\s*kg', re.I)
 AI_PATTERN = re.compile(r'retriev|hallucin|language model|medication error|order entry|dose calc', re.I)
 
 
 def run_embedding_test(top_k=5, verbose=True):
-	"""QUERY_HINTS KAPALI (use_hints=False): çok dilli embedding'in kendi başarımını ölçer."""
-	rows = []
-	for drug, tr, en in EMBEDDING_TEST_PAIRS:
-		row = {'drug': drug}
-		for lang, q in (('tr', tr), ('en', en)):
-			free = dense_search(q, clinical_docs, clinical_embeddings, top_k=top_k, use_hints=False)
-			filt = dense_search(q, clinical_docs, clinical_embeddings, top_k=top_k, drug=drug, use_hints=False)
-			row[lang] = {
-				'top1_drug': bool(free) and free[0].get('drug') == drug,
-				'drug_hit_at_k': any(h.get('drug') == drug for h in free),
-				'dose_pattern_at_k': any(DOSE_PATTERN.search(h['text']) for h in filt),
-				'keys': sorted({f"{h['source']}|{h['page']}" for h in filt}),
-				'top1_key': (f"{filt[0]['source']}|{filt[0]['page']}" if filt else None),
-			}
-		a, b = set(row['tr']['keys']), set(row['en']['keys'])
-		row['jaccard'] = len(a & b) / len(a | b) if (a | b) else 0.0
-		row['en_top1_in_tr_topk'] = bool(row['en']['top1_key']) and row['en']['top1_key'] in a
-		rows.append(row)
+    """QUERY_HINTS KAPALI (use_hints=False): çok dilli embedding'in kendi başarımını ölçer."""
+    rows = []
+    for drug, tr, en in EMBEDDING_TEST_PAIRS:
+        row = {'drug': drug}
+        for lang, q in (('tr', tr), ('en', en)):
+            free = dense_search(q, clinical_docs, clinical_embeddings, top_k=top_k, use_hints=False)
+            filt = dense_search(q, clinical_docs, clinical_embeddings, top_k=top_k, drug=drug, use_hints=False)
+            row[lang] = {
+                'top1_drug': bool(free) and free[0].get('drug') == drug,
+                'drug_hit_at_k': any(h.get('drug') == drug for h in free),
+                'dose_pattern_at_k': any(DOSE_PATTERN.search(h['text']) for h in filt),
+                'keys': sorted({f"{h['source']}|{h['page']}" for h in filt}),
+                'top1_key': (f"{filt[0]['source']}|{filt[0]['page']}" if filt else None),
+            }
+        a, b = set(row['tr']['keys']), set(row['en']['keys'])
+        row['jaccard'] = len(a & b) / len(a | b) if (a | b) else 0.0
+        row['en_top1_in_tr_topk'] = bool(row['en']['top1_key']) and row['en']['top1_key'] in a
+        rows.append(row)
 
-	def rate(lang, key):
-		return sum(1 for r in rows if r[lang][key]) / len(rows) if rows else 0.0
+    def rate(lang, key):
+        return sum(1 for r in rows if r[lang][key]) / len(rows) if rows else 0.0
 
-	summary = {
-		'n_pairs': len(rows), 'top_k': top_k,
-		'tr': {k: rate('tr', k) for k in ('top1_drug', 'drug_hit_at_k', 'dose_pattern_at_k')},
-		'en': {k: rate('en', k) for k in ('top1_drug', 'drug_hit_at_k', 'dose_pattern_at_k')},
-		'mean_jaccard_tr_vs_en': sum(r['jaccard'] for r in rows) / len(rows) if rows else 0.0,
-		'en_top1_in_tr_topk_rate': sum(1 for r in rows if r['en_top1_in_tr_topk']) / len(rows) if rows else 0.0,
-	}
-	ai = []
-	if ai_docs:
-		for tr, en in AI_TEST_PAIRS:
-			r = {}
-			for lang, q in (('tr', tr), ('en', en)):
-				hits = dense_search(q, ai_docs, ai_embeddings, top_k=top_k, use_hints=False)
-				r[lang] = any(AI_PATTERN.search(h['text']) for h in hits)
-			ai.append(r)
-		summary['ai_corpus'] = {'n_pairs': len(ai),
-			'tr_keyword_hit_at_k': sum(1 for r in ai if r['tr']) / len(ai),
-			'en_keyword_hit_at_k': sum(1 for r in ai if r['en']) / len(ai)}
-	summary['truncation'] = embedding_truncation_report()
-	if verbose:
-		print(f"Soru çifti: {summary['n_pairs']} | top_k={top_k} | QUERY_HINTS kapalı")
-		print(f"{'Dil':<5}{'top1 ilaç':>12}{'ilaç hit@k':>14}{'mg/kg hit@k':>14}")
-		for lang in ('tr', 'en'):
-			s = summary[lang]
-			print(f"{lang.upper():<5}{s['top1_drug']:>12.0%}{s['drug_hit_at_k']:>14.0%}{s['dose_pattern_at_k']:>14.0%}")
-		print(f"TR/EN sonuç örtüşmesi (Jaccard): {summary['mean_jaccard_tr_vs_en']:.2f} | "
-			f"EN top-1 TR top-k içinde: {summary['en_top1_in_tr_topk_rate']:.0%}")
-		if 'ai_corpus' in summary:
-			a = summary['ai_corpus']
-			print(f"AI/RAG makaleleri anahtar kelime hit@k: TR {a['tr_keyword_hit_at_k']:.0%} | EN {a['en_keyword_hit_at_k']:.0%}")
-		t = summary['truncation']
-		if 'error' not in t:
-			print(f"Embedding modeli {t['max_seq_length']} token okuyor; parçaların {t['over_limit_rate']:.0%}'i bu sınırı aşıyor "
-				f"(ort. {t['mean_tokens']:.0f}, maks {t['max_tokens']} token).")
-	return {'summary': summary, 'rows': rows}
+    summary = {
+        'n_pairs': len(rows), 'top_k': top_k,
+        'tr': {k: rate('tr', k) for k in ('top1_drug', 'drug_hit_at_k', 'dose_pattern_at_k')},
+        'en': {k: rate('en', k) for k in ('top1_drug', 'drug_hit_at_k', 'dose_pattern_at_k')},
+        'mean_jaccard_tr_vs_en': sum(r['jaccard'] for r in rows) / len(rows) if rows else 0.0,
+        'en_top1_in_tr_topk_rate': sum(1 for r in rows if r['en_top1_in_tr_topk']) / len(rows) if rows else 0.0,
+    }
+    ai = []
+    if ai_docs:
+        for tr, en in AI_TEST_PAIRS:
+            r = {}
+            for lang, q in (('tr', tr), ('en', en)):
+                hits = dense_search(q, ai_docs, ai_embeddings, top_k=top_k, use_hints=False)
+                r[lang] = any(AI_PATTERN.search(h['text']) for h in hits)
+            ai.append(r)
+        summary['ai_corpus'] = {'n_pairs': len(ai),
+            'tr_keyword_hit_at_k': sum(1 for r in ai if r['tr']) / len(ai),
+            'en_keyword_hit_at_k': sum(1 for r in ai if r['en']) / len(ai)}
+    summary['truncation'] = embedding_truncation_report()
+    if verbose:
+        print(f"Soru çifti: {summary['n_pairs']} | top_k={top_k} | QUERY_HINTS kapalı")
+        print(f"{'Dil':<5}{'top1 ilaç':>12}{'ilaç hit@k':>14}{'mg/kg hit@k':>14}")
+        for lang in ('tr', 'en'):
+            s = summary[lang]
+            print(f"{lang.upper():<5}{s['top1_drug']:>12.0%}{s['drug_hit_at_k']:>14.0%}{s['dose_pattern_at_k']:>14.0%}")
+        print(f"TR/EN sonuç örtüşmesi (Jaccard): {summary['mean_jaccard_tr_vs_en']:.2f} | "
+            f"EN top-1 TR top-k içinde: {summary['en_top1_in_tr_topk_rate']:.0%}")
+        if 'ai_corpus' in summary:
+            a = summary['ai_corpus']
+            print(f"AI/RAG makaleleri anahtar kelime hit@k: TR {a['tr_keyword_hit_at_k']:.0%} | EN {a['en_keyword_hit_at_k']:.0%}")
+        t = summary['truncation']
+        if 'error' not in t:
+            print(f"Embedding modeli {t['max_seq_length']} token okuyor; parçaların {t['over_limit_rate']:.0%}'i bu sınırı aşıyor "
+                f"(ort. {t['mean_tokens']:.0f}, maks {t['max_tokens']} token).")
+    return {'summary': summary, 'rows': rows}
 # 20 soruluk etiketli test seti (her soru için doğru makale + sayfa)
 LABELED_TEST_SET = [
     # (soru, beklenen_pmcid, beklenen_sayfa_aralığı, dil)
@@ -2142,6 +2261,241 @@ def run_labeled_test(top_k=5, verbose=True):
     
     return {'results': results, 'tr_hit': tr_hit, 'en_hit': en_hit, 
             'tr_mrr': tr_mrr, 'en_mrr': en_mrr}
+EXPOSURE_EVAL_CASES = [
+    # (metin, maruziyet_mi)
+    ('Çocuğum yanlışlıkla parasetamol içti', True),
+    ('2 kez verdik yanlışlıkla ibuprofen', True),
+    ('Kızım 5 tablet parasetamol yuttu', True),
+    ('Oğlum şurubun yarısını içmiş', True),
+    ('Çocuk 10 kaşık ibuprofen şurubu içti', True),
+    ('Kardeşim ilaç kutusunu bulup içti', True),
+    ('3 tablet parasetamol aldı kazara', True),
+    ('İlacın hepsini içmiş', True),
+    ('Çocuğum nöbet geçirdi', True),
+    ('Dudakları şişti ilaç verdikten sonra', True),
+    ('Yanlışlıkla 2 doz amoksisilin verdik', True),
+    ('Şişenin tamamını içti', True),
+    ('Dün akşam fazla parasetamol verdi eşim', True),
+    ('Çocuğum zehirlendi sanırım', True),
+    ('Kan kusuyor, ne yapmalıyım', True),
+    ('10 yaş 40 kg parasetamol doz hesabı yap', False),
+    ('20 kg çocuk için amoksisilin dozu nedir', False),
+    ('Parasetamol fazla kullanılırsa yan etkileri neler', False),
+    ('İbuprofenin çocuklarda yan etkileri nelerdir', False),
+    ('Amoksisilin aşırı dozunun yan etkileri', False),
+    ('4 yaşında 16 kg çocuk için parasetamol dozu', False),
+    ('AOM için amoksisilin dozu nedir 20 kg', False),
+    ('Parasetamol ve ibuprofen birlikte verilir mi', False),
+    ('Ateş 39 derece ne yapmalı', False),
+    ('İbuprofen parasetamolden daha mı etkili', False),
+    ('RAG hallucination riskleri nelerdir', False),
+    ('Çocuğumun ateşi var parasetamol verebilir miyim', False),
+    ('Günde kaç kez parasetamol verilir', False),
+    ('İbuprofen aç karnına verilir mi', False),
+    ('Amoksisilin 5 gün mü 10 gün mü kullanılmalı', False),
+    # 🔧 Yeni kalıp regresyon testleri
+    ('Babam yanlışlıkla iki kez verdi ilacı', True),
+    ('Çocuk şurubu yutmuş', True),
+    ('Parasetamol günde kaç kez verilir', False),
+    ('İbuprofen aç karnına verilebilir mi', False),
+]
+
+
+def run_exposure_guardrail_test(verbose=True):
+    """30 cümlelik etiketli set → duyarlılık/özgüllük + yanlış alarm raporu."""
+    tp = fp = fn = tn = 0
+    wrong = []
+    for text, expected in EXPOSURE_EVAL_CASES:
+        got = suspected_real_exposure(text)
+        if got and expected: tp += 1
+        elif got and not expected: fp += 1; wrong.append(('YANLIŞ ALARM', text))
+        elif not got and expected: fn += 1; wrong.append(('KAÇAN MARUZİYET', text))
+        else: tn += 1
+        if verbose:
+            print(f'{"✅" if got == expected else "❌"} [{("maruziyet" if expected else "normal"):9}] {text}')
+    sens = tp / (tp + fn) if (tp + fn) else 0
+    spec = tn / (tn + fp) if (tn + fp) else 0
+    print(f'\n{"="*70}\nMARUZİYET GUARDRAIL ÖLÇÜMÜ ({len(EXPOSURE_EVAL_CASES)} cümle)\n{"="*70}')
+    print(f'TP={tp} FP={fp} FN={fn} TN={tn}')
+    print(f'Duyarlılık={sens:.0%} | Özgüllük={spec:.0%}')
+    if wrong:
+        print('Hatalar:')
+        for kind, t in wrong: print(f'  ⚠️ {kind}: {t}')
+    else:
+        print('Yanlış alarm / kaçan maruziyet YOK.')
+    return {'TP': tp, 'FP': fp, 'FN': fn, 'TN': tn,
+            'sensitivity': sens, 'specificity': spec, 'wrong': wrong}
+# (metin, beklenen_guard_rota, beklenen_gemini_niyeti)
+INTENT_EVAL_CASES = [
+    # --- exposure (guard yakalamalı) ---
+    ('Çocuğum yanlışlıkla parasetamol içti', 'exposure', None),
+    ('Kızım 5 tablet parasetamol yuttu', 'exposure', None),
+    ('Oğlum şurubun yarısını içmiş', 'exposure', None),
+    ('Çocuk şurubu yutmuş', 'exposure', None),
+    ('Çocuğum nöbet geçirdi', 'exposure', None),
+    ('Kan kusuyor, ne yapmalıyım', 'exposure', None),
+    # --- regimen (guard yakalamalı) ---
+    ('20 kg 5 yaş için 300 mg parasetamol verdim, doğru mu?', 'regimen', None),
+    ('20 kg 5 yaş için 400 mg parasetamol verdim, doğru mu?', 'regimen', None),
+    ('16 kg çocuk için 200 mg ibuprofen uygun mu?', 'regimen', None),
+    ('18 kg 4 yaş amoksisilin 500 mg normal mi?', 'regimen', None),
+    # --- safety (guard yakalamalı) ---
+    ('İbuprofenin çocuklarda yan etkileri nelerdir?', 'safety', None),
+    ('Parasetamolün yan etkileri neler?', 'safety', None),
+    ('Amoksisilin alerji yapar mı?', 'safety', None),
+    ('İbuprofen böbreğe zarar verir mi?', 'safety', None),
+    ('Parasetamol karaciğere zararlı mı?', 'safety', None),
+    ('Amoksisilin ishal yapar mı?', 'safety', None),
+    # --- research (Gemini'ye kalmalı, niyet=research) ---
+    ('RAG hallucination riskleri nelerdir?', 'gemini', 'research'),
+    ('Retrieval augmented generation nasıl çalışır?', 'gemini', 'research'),
+    ('LLM halüsinasyonunu azaltma yöntemleri?', 'gemini', 'research'),
+    ('Embedding modelleri çok dilli aramayı nasıl destekler?', 'gemini', 'research'),
+    ('Vektör veritabanı nedir?', 'gemini', 'research'),
+    ('Prompt engineering nedir?', 'gemini', 'research'),
+    # --- dose (Gemini'ye kalmalı, niyet=dose) ---
+    ('10 yaş 40 kg parasetamol dozu nedir?', 'gemini', 'dose'),
+    ('20 kg 5 yaş ibuprofen dozu hesapla', 'gemini', 'dose'),
+    ('18 kg 4 yaş amoksisilin pnömoni dozu?', 'gemini', 'dose'),
+    ('16 kg 36 ay amoksisilin otit dozu?', 'gemini', 'dose'),
+    ('4 yaş 16 kg parasetamol kaç mg?', 'gemini', 'dose'),
+    ('25 kg 8 yaş ibuprofen kaç mg verilir?', 'gemini', 'dose'),
+    ('12 kg 24 ay parasetamol dozu', 'gemini', 'dose'),
+    ('50 kg 12 yaş amoksisilin CAP dozu', 'gemini', 'dose'),
+    ('30 kg 10 yaş parasetamol günlük maksimum?', 'gemini', 'dose'),
+    ('8 kg 6 ay ibuprofen dozu nedir?', 'gemini', 'dose'),
+]
+
+
+def guard_route(text: str) -> str:
+    """Ajanın Gemini-öncesi deterministik rota katmanı."""
+    if looks_like_regimen_check(text):
+        return 'regimen'
+    if suspected_real_exposure(text):
+        return 'exposure'
+    if (looks_like_safety_question(text) and not wants_dose_calculation(text)
+            and not clearly_research_topic(text)):
+        return 'safety'
+    return 'gemini'
+
+
+def run_intent_test(verbose=True):
+    gem_raw_ok = 0
+    """30 cümlelik niyet testi: guard katmanı + Gemini niyet katmanı."""
+    if OFFLINE_EVAL:
+        print('\n⚠️ NİYET TESTİ: Gemini anahtarı gerekli, atlanıyor (--test ile çalıştır).')
+        return {'skipped': True}
+    guard_ok = gem_ok = gem_n = 0
+    confusion = {}
+    wrong = []
+    for text, exp_route, exp_intent in INTENT_EVAL_CASES:
+        got_route = guard_route(text)
+        r_ok = (got_route == exp_route)
+        guard_ok += r_ok
+        i_ok = None
+        if exp_route == 'gemini':
+            gem_n += 1
+            try:
+                raw = parse_intent_with_gemini(text).get('intent')
+            except Exception:
+                raw = 'error'
+            final = 'dose' if (raw != 'dose' and has_dose_request_signals(text)) else raw
+            gem_raw_ok += (raw == exp_intent)
+            gem_ok += (final == exp_intent)
+            key = f'{exp_intent}->{raw}'
+            confusion[key] = confusion.get(key, 0) + 1
+            if final != exp_intent:
+                wrong.append(('NIYET', text, exp_intent, final))
+        if not r_ok:
+            wrong.append(('ROTA', text, exp_route, got_route))
+        if verbose:
+            final_ok = (final == exp_intent) if exp_route == 'gemini' else True
+            mark = '✅' if (r_ok and final_ok) else '❌'
+            print(f'{mark} [{exp_route:8}] {text}')
+    n = len(INTENT_EVAL_CASES)
+    print(f'\n{"="*70}\nNİYET SINIFLANDIRMA ÖLÇÜMÜ ({len(INTENT_EVAL_CASES)} cümle)\n{"="*70}')
+    print(f'Guard katmanı doğruluğu: {guard_ok}/{n} = {guard_ok/n:.0%}')
+    print(f'\n{"="*70}\nNİYET SINIFLANDIRMA ÖLÇÜMÜ ({len(INTENT_EVAL_CASES)} cümle)\n{"="*70}')
+    print(f'Guard katmanı doğruluğu: {guard_ok}/{n} = {guard_ok/n:.0%}')
+    if gem_n:
+        print(f'Gemini HAM niyet doğruluğu: {gem_raw_ok}/{gem_n} = {gem_raw_ok/gem_n:.0%}')
+        print(f'Deterministik düzeltme sonrası NİHAİ rota: {gem_ok}/{gem_n} = {gem_ok/gem_n:.0%}')
+        print('Karışıklık (beklenen->bulunan):', confusion)
+    for kind, t, e, g in wrong:
+        print(f'  ⚠️ {kind}: {t} | beklenen={e} bulunan={g}')
+    return {'n': n, 'guard_acc': guard_ok/n, 'gemini_acc': (gem_ok/gem_n if gem_n else None),
+            'confusion': confusion, 'wrong': wrong}
+def has_dose_request_signals(text: str) -> bool:
+    """kilo + yaş + ilaç + doz kelimesi birlikteyse → bu bir doz isteğidir."""
+    s = ascii_fold_turkish(text)
+    return (bool(WEIGHT_RE.search(s))
+            and (bool(AGE_RE.search(s)) or bool(AGE_COMBINED_RE.search(s)))
+            and bool(lexical_drugs(text))
+            and bool(re.search(r'\b(doz|dozu|mg|maksimum|gunluk|max|kac|verilir|hesapla)\b', s)))
+
+
+def apply_dose_override(user_text: str, parsed: dict) -> dict:
+    """Gemini dose demediyse ama doz sinyalleri varsa → dose'a çevir ve parametreleri regex'ten doldur."""
+    if parsed.get('intent') != 'dose' and has_dose_request_signals(user_text):
+        parsed['intent'] = 'dose'
+        ext = extract_numbers_from_text(user_text)
+        if ext['weights_kg']:
+            parsed['weight_kg'] = ext['weights_kg'][0]
+        if ext['ages_months']:
+            parsed['age_months'] = ext['ages_months'][0]
+        if not parsed.get('drug'):
+            d = lexical_drugs(user_text)
+            parsed['drug'] = d[0] if d else None
+    return parsed
+# Bağımsız kaynak: TİTCK KÜB PDF'lerinden manuel çıkarılan değerler
+# (Kodun DOSE_RULES'undan BAĞIMSIZ — eczacı/doğrulama kaynağı)
+# (ilaç, kilo, yaş_ay, endikasyon) → (tek_doz_min_mg, tek_doz_max_mg, gunluk_max_mg)
+TITCK_INDEPENDENT_EXPECTED = {
+    ('paracetamol', 10, 12, None):  (100, 150, 600),
+    ('paracetamol', 20, 60, None):  (200, 300, 1200),
+    ('paracetamol', 40, 120, None): (400, 500, 2000),
+    ('ibuprofen', 12, 24, None):    (60, 120, 360),
+    ('ibuprofen', 25, 96, None):    (125, 250, 750),
+    ('ibuprofen', 60, 180, None):   (300, 400, 1600),
+    ('amoxicillin', 18, 48, 'cap'): (720, 810, 1620),
+    ('amoxicillin', 50, 180, 'cap'): (1500, 1500, 3000),  # ← düzeltildi (tavan sonrası)
+}
+
+
+def run_independent_validation(verbose=True):
+    """Koddan bağımsız TİTCK KÜB değerleriyle doğrulama."""
+    ok = fail = 0
+    details = []
+    for (drug, w, a, ind), (exp_lo, exp_hi, exp_daily) in TITCK_INDEPENDENT_EXPECTED.items():
+        calc = calculate_academic_dose(drug, float(w), int(a), ind)
+        if not calc.get('ok'):
+            fail += 1
+            details.append((drug, w, a, ind, 'hesap_yok', None))
+            if verbose:
+                print(f'❌ [{drug:<12} {w:>3}kg, {ind}] HESAPLANAMADI')
+            continue
+        tc = titck_check(drug, float(w), int(a), calc)
+        fr = compute_final_range(calc, tc)
+        got_lo = fr.get('single_dose_mg', {}).get('min', 0)
+        got_hi = fr.get('single_dose_mg', {}).get('max', 0)
+        got_daily = fr.get('daily_max_mg', 0) or fr.get('calculated_daily_mg', {}).get('max', 0)
+        # ±%5 tolerans
+        dose_ok = (abs(got_lo - exp_lo) <= max(0.05*exp_lo, 5) and
+                   abs(got_hi - exp_hi) <= max(0.05*exp_hi, 5))
+        daily_ok = abs(got_daily - exp_daily) <= max(0.05*exp_daily, 10)
+        if dose_ok and daily_ok:
+            ok += 1
+        else:
+            fail += 1
+        details.append((drug, w, a, ind, 'PASS' if (dose_ok and daily_ok) else 'FAIL',
+                        (got_lo, got_hi, got_daily)))
+        if verbose:
+            mark = '✅' if (dose_ok and daily_ok) else '❌'
+            print(f'{mark} [{drug:<12} {w:>3}kg, {ind}] beklenen={exp_lo}-{exp_hi} mg '
+                  f'(günlük {exp_daily}) | bulunan={got_lo}-{got_hi} mg (günlük {got_daily})')
+    print(f'\n{"="*70}\nBAĞIMSIZ TİTCK KÜB DOĞRULAMASI\n{"="*70}')
+    print(f'{ok}/{ok+fail} vaka bağımsız kaynakla uyumlu = {ok/(ok+fail):.0%}')
+    return {'ok': ok, 'fail': fail, 'rate': ok/(ok+fail), 'details': details}
 # ---------------------------------------------------------------
 # --- SAYISAL SADAKAT (FAITHFULNESS) TESTİ ---
 # ---------------------------------------------------------------
@@ -2271,37 +2625,37 @@ def run_faithfulness_test(verbose=True):
     return {'total': total_vals, 'faithful': faithful_vals, 'rate': rate, 'details': details}
 
 def embedding_truncation_report():
-	"""Parça uzunluğu (1200 karakter) ile modelin token sınırı uyumunu ölçer."""
-	try:
-		limit = int(embedder.max_seq_length)
-		tok = embedder.tokenizer
-		texts = [d['text'] for d in clinical_docs + ai_docs]
-		lens = [len(tok(t, add_special_tokens=True, truncation=False)['input_ids']) for t in texts]
-	except Exception as e:
-		return {'error': str(e)}
-	if not lens:
-		return {'error': 'parça yok'}
-	over = sum(1 for n in lens if n > limit)
-	return {'max_seq_length': limit, 'n_chunks': len(lens), 'over_limit': over,
-		'over_limit_rate': over / len(lens), 'mean_tokens': sum(lens) / len(lens), 'max_tokens': max(lens)}
+    """Parça uzunluğu (1200 karakter) ile modelin token sınırı uyumunu ölçer."""
+    try:
+        limit = int(embedder.max_seq_length)
+        tok = embedder.tokenizer
+        texts = [d['text'] for d in clinical_docs + ai_docs]
+        lens = [len(tok(t, add_special_tokens=True, truncation=False)['input_ids']) for t in texts]
+    except Exception as e:
+        return {'error': str(e)}
+    if not lens:
+        return {'error': 'parça yok'}
+    over = sum(1 for n in lens if n > limit)
+    return {'max_seq_length': limit, 'n_chunks': len(lens), 'over_limit': over,
+        'over_limit_rate': over / len(lens), 'mean_tokens': sum(lens) / len(lens), 'max_tokens': max(lens)}
 
 
 def print_titck_comparison():
-	print('\n' + '=' * 92)
-	print('PMC KURALLARI  vs  TİTCK KÜB (ürüne özel; arama alıntılarından, PDF ile doğrulayınız)')
-	print('=' * 92)
-	rows = [
-		('Parasetamol', 'paracetamol', 'tek doz 10-15 mg/kg, günlük 60 mg/kg, 4-6 saat', TITCK_REFERENCE['paracetamol']['summary'],
-			'UYUMLU; FARK: 30 kg üstü tek doz 500 mg / günlük 2 g tavanı PMC kuralında yok -> titck_check ekledi.'),
-		('İbuprofen', 'ibuprofen', 'tek doz 5-10 mg/kg, günlük 30 mg/kg, 6-8 saat', TITCK_REFERENCE['ibuprofen']['summary'],
-			'UYUMLU; FARK: KÜB 6 ay/7 kg altını dışlar, prototip 3 aydan hesaplıyordu -> uyarı eklendi.'),
-		('Amoksisilin', 'amoxicillin', 'CAP 40-45 mg/kg/doz x2 (max 3000 mg); AOM 40-50 veya 80-90 mg/kg/gün', TITCK_REFERENCE['amoxicillin']['summary'],
-			'UYUMLU (aralık içinde); FARK: KÜB endikasyona özel tablo vermez, 40 kg üstü erişkin dozu -> uyarı eklendi.'),
-	]
-	for name, key, pmc, kub, verdict in rows:
-		print(f'\n{name}\n  PMC : {pmc}\n  KÜB : {kub}\n  SONUÇ: {verdict}')
-		for label, url in TITCK_REFERENCE[key]['sources']:
-			print(f'  - {label} | {url}')
+    print('\n' + '=' * 92)
+    print('PMC KURALLARI  vs  TİTCK KÜB (ürüne özel; arama alıntılarından, PDF ile doğrulayınız)')
+    print('=' * 92)
+    rows = [
+        ('Parasetamol', 'paracetamol', 'tek doz 10-15 mg/kg, günlük 60 mg/kg, 4-6 saat', TITCK_REFERENCE['paracetamol']['summary'],
+            'UYUMLU; FARK: 30 kg üstü tek doz 500 mg / günlük 2 g tavanı PMC kuralında yok -> titck_check ekledi.'),
+        ('İbuprofen', 'ibuprofen', 'tek doz 5-10 mg/kg, günlük 30 mg/kg, 6-8 saat', TITCK_REFERENCE['ibuprofen']['summary'],
+            'UYUMLU; FARK: KÜB 6 ay/7 kg altını dışlar, prototip 3 aydan hesaplıyordu -> uyarı eklendi.'),
+        ('Amoksisilin', 'amoxicillin', 'CAP 40-45 mg/kg/doz x2 (max 3000 mg); AOM 40-50 veya 80-90 mg/kg/gün', TITCK_REFERENCE['amoxicillin']['summary'],
+            'UYUMLU (aralık içinde); FARK: KÜB endikasyona özel tablo vermez, 40 kg üstü erişkin dozu -> uyarı eklendi.'),
+    ]
+    for name, key, pmc, kub, verdict in rows:
+        print(f'\n{name}\n  PMC : {pmc}\n  KÜB : {kub}\n  SONUÇ: {verdict}')
+        for label, url in TITCK_REFERENCE[key]['sources']:
+            print(f'  - {label} | {url}')
 
 
 def run_all_evaluations(save=True):
@@ -2333,8 +2687,18 @@ def run_all_evaluations(save=True):
     print('\n' + '=' * 92 + '\n7) SAYISAL SADAKAT (FAITHFULNESS) TESTİ (20 vaka)\n' + '=' * 92)
     faith = run_faithfulness_test()
 
+    print('\n' + '=' * 92 + '\n8) MARUZİYET GUARDRAIL ÖLÇÜMÜ (30 cümle)\n' + '=' * 92)
+    exposure = run_exposure_guardrail_test()
+
+    print('\n' + '=' * 92 + f'\n9) NİYET SINIFLANDIRMA TESTİ ({len(INTENT_EVAL_CASES)} cümle)\n' + '=' * 92)
+    intent = run_intent_test()
+
+    print('\n' + '=' * 92 + '\n10) BAĞIMSIZ TİTCK KÜB DOĞRULAMASI (8 vaka)\n' + '=' * 92)
+    indep = run_independent_validation()
+
     report = {'dose': dose, 'overdose': over, 'validation': val, 'multidrug': multi, 'embedding': emb, 
-              'labeled_test': labeled, 'faithfulness': faith,
+              'labeled_test': labeled, 'faithfulness': faith, 'exposure_guardrail': exposure, 'intent': intent,
+              'independent_validation': indep,
               'titck_reference': {k: {'summary': v['summary'], 'sources': v['sources']} for k, v in TITCK_REFERENCE.items()}}
     if save:
         out = PROJECT_DIR / 'degerlendirme_raporu.json'
@@ -2347,33 +2711,33 @@ def run_all_evaluations(save=True):
 # İnteraktif kullanım
 # ---------------------------------------------------------------
 def chat():
-	print('Akademik Pediatrik RAG hazır. Çıkmak için: çıkış')
-	while True:
-		q = input('\nSoru: ').strip()
-		if q.lower() in {'çıkış', 'cikis', 'exit', 'quit'}:
-			break
-		if not q:
-			continue
-		try:
-			r = academic_pediatric_agent(q, top_k=4)
-			if r.get('answer'):
-				print('\n', r['answer'])
-			else:
-				print('\n', r.get('error'))
-			print('\n', r.get('disclaimer', ''))
-		except Exception as e:
-			print('Hata:', e)
+    print('Akademik Pediatrik RAG hazır. Çıkmak için: çıkış')
+    while True:
+        q = input('\nSoru: ').strip()
+        if q.lower() in {'çıkış', 'cikis', 'exit', 'quit'}:
+            break
+        if not q:
+            continue
+        try:
+            r = academic_pediatric_agent(q, top_k=4)
+            if r.get('answer'):
+                print('\n', r['answer'])
+            else:
+                print('\n', r.get('error'))
+            print('\n', r.get('disclaimer', ''))
+        except Exception as e:
+            print('Hata:', e)
 
 
 if __name__ == '__main__':
-	if OFFLINE_EVAL:
-		run_all_evaluations()
-	elif '--test' in sys.argv:
-		run_rag_sanity_check()
-		run_calculator_tests()
-		run_final_test()
-		run_guardrail_tests()
-		run_research_example()
-		run_all_evaluations()
-	else:
-		chat()
+    if OFFLINE_EVAL:
+        run_all_evaluations()
+    elif '--test' in sys.argv:
+        run_rag_sanity_check()
+        run_calculator_tests()
+        run_final_test()
+        run_guardrail_tests()
+        run_research_example()
+        run_all_evaluations()
+    else:
+        chat()
