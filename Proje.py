@@ -75,15 +75,48 @@ def select_gemini_model():
     raise RuntimeError(f'Uygun Gemini modeli bulunamadı: {errors}')
 
 
-if OFFLINE_EVAL:
-    GEMINI_MODEL = None
-else:
-    try:
-        GEMINI_MODEL = select_gemini_model()
-    except Exception as e:
-        print(f'⚠️ Gemini modeli seçilemedi ({str(e)[:80]}). '
-              'Form ve Python hesaplayıcı Gemini olmadan çalışır; sohbet Gemini gerektirir.')
-        GEMINI_MODEL = None
+GEMINI_MODEL = None
+_runtime_ready = False
+
+
+def initialize():
+    """Import anında değil, İLK KULLANIMDA çalışır (lazy init).
+    PDF okuma, S3 indirme, embedding ve model seçimini buraya taşır."""
+    global GEMINI_MODEL, clinical_docs, clinical_embeddings
+    global safety_docs, safety_embeddings, _runtime_ready, ai_docs
+    if _runtime_ready:
+        return
+    _runtime_ready = True
+
+    # (a) Gemini modeli — başarısızsa form yine çalışır
+    if not OFFLINE_EVAL:
+        try:
+            GEMINI_MODEL = select_gemini_model()
+        except Exception as e:
+            print(f'⚠️ Gemini modeli seçilemedi ({str(e)[:80]}). '
+                  'Form ve Python hesaplayıcı Gemini olmadan çalışır.')
+            GEMINI_MODEL = None
+
+    # (b) Klinik PDF'ler + gömme
+    ensure_clinical_pdfs()
+    for fname, meta in CLINICAL_FILE_METADATA.items():
+        path = CLINICAL_DIR / fname
+        clinical_docs.extend(read_pdf_chunks(
+            path, corpus='clinical_dosing', drug=meta['drug'],
+            pmcid=meta['pmcid'], title=meta.get('title')))
+    clinical_embeddings = build_embeddings(clinical_docs)
+    print('Clinical index:', clinical_embeddings.shape)
+    print('AI evidence index:', ai_embeddings.shape)
+
+    # (c) Güvenlik dokümanları + gömme
+    safety_docs = [
+        {'drug': drug, 'pmcid': sid, 'source': sid, 'page': 'küratör özeti',
+         'title': SAFETY_REFERENCES[sid]['title'], 'corpus': 'safety_evidence',
+         'url': SAFETY_REFERENCES[sid]['url'], 'text': summary,
+         'evidence_scope': SAFETY_REFERENCES[sid]['population']}
+        for drug, sid, summary in SAFETY_EVIDENCE_SUMMARIES
+    ]
+    safety_embeddings = build_embeddings(safety_docs)
 
 
 def gemini_generate(contents, config, retries=3):
@@ -311,24 +344,60 @@ def read_pdf_chunks(path: Path, corpus: str, drug: Optional[str] = None, pmcid: 
 
 
 clinical_docs = []
-for path in clinical_pdfs:
-    # Windows'ta ters bölü gelirse eşleşme bozulmasın diye as_posix kullanıyoruz
-    rel = path.relative_to(CLINICAL_DIR).as_posix()
-    meta = CLINICAL_FILE_METADATA.get(rel, {})
-    clinical_docs.extend(read_pdf_chunks(
-        path,
-        corpus='clinical_dosing',
-        drug=meta.get('drug'),
-        pmcid=meta.get('pmcid'),
-        title=meta.get('title'),
-    ))
+_runtime_ready = False
+
+
+def initialize():
+    """Import anında değil, İLK KULLANIMDA çalışır (lazy init).
+    PDF okuma, S3 indirme, embedding ve model seçimini buraya taşır."""
+    global GEMINI_MODEL, clinical_docs, clinical_embeddings
+    global safety_docs, safety_embeddings, _runtime_ready
+    if _runtime_ready:
+        return
+    _runtime_ready = True
+
+    # (a) Gemini modeli — başarısızsa form yine çalışır
+    if not OFFLINE_EVAL:
+        try:
+            GEMINI_MODEL = select_gemini_model()
+        except Exception as e:
+            print(f'⚠️ Gemini modeli seçilemedi ({str(e)[:80]}). '
+                  'Form ve Python hesaplayıcı Gemini olmadan çalışır.')
+            GEMINI_MODEL = None
+
+    # (b) Klinik PDF'ler + gömme
+        # (b) Klinik PDF'ler + gömme
+    ensure_clinical_pdfs()
+    clinical_docs = []
+    for fname, meta in CLINICAL_FILE_METADATA.items():
+        p = Path(fname)
+        # anahtar zaten 'ilaç/dosya.pdf' ise direkt kullan;
+        # değilse ilaç klasörü + dosya adı ile dene
+        path = p if p.is_absolute() else (CLINICAL_DIR / p)
+        if not path.exists():
+            path = CLINICAL_DIR / meta['drug'] / p.name
+        clinical_docs.extend(read_pdf_chunks(
+            path, corpus='clinical_dosing', drug=meta['drug'],
+            pmcid=meta['pmcid'], title=meta.get('title')))
+    clinical_embeddings = build_embeddings(clinical_docs)
+    print('Clinical chunk:', len(clinical_docs))
+
+    # (c) Güvenlik dokümanları + gömme
+    safety_docs = [
+        {'drug': drug, 'pmcid': sid, 'source': sid, 'page': 'küratör özeti',
+         'title': SAFETY_REFERENCES[sid]['title'], 'corpus': 'safety_evidence',
+         'url': SAFETY_REFERENCES[sid]['url'], 'text': summary,
+         'evidence_scope': SAFETY_REFERENCES[sid]['population']}
+        for drug, sid, summary in SAFETY_EVIDENCE_SUMMARIES
+    ]
+    safety_embeddings = build_embeddings(safety_docs)
+    for path in ai_pdfs:
+        ai_docs.extend(read_pdf_chunks(path, corpus='ai_evidence'))
+
+    print('Clinical chunk:', len(clinical_docs))
+    print('AI/RAG chunk:', len(ai_docs))
 
 ai_docs = []
-for path in ai_pdfs:
-    ai_docs.extend(read_pdf_chunks(path, corpus='ai_evidence'))
-
-print('Clinical chunk:', len(clinical_docs))
-print('AI/RAG chunk:', len(ai_docs))
 
 
 # ---------------------------------------------------------------
@@ -380,11 +449,11 @@ def load_or_build_embeddings(docs, force_rebuild=False):
     return embeddings
 
 
-clinical_embeddings = load_or_build_embeddings(clinical_docs)
+clinical_embeddings = None
 ai_embeddings = load_or_build_embeddings(ai_docs)
 
-print('Clinical index:', clinical_embeddings.shape)
-print('AI evidence index:', ai_embeddings.shape)
+
+
 
 
 # ---------------------------------------------------------------
@@ -399,6 +468,7 @@ QUERY_HINTS = {
 
 def dense_search(query: str, docs, embeddings, top_k=5, drug: Optional[str] = None, 
                  use_hints: bool = True, min_score: float = 0.25):
+    initialize()
     if len(docs) == 0:
         return []
     enriched = query + (' ' + QUERY_HINTS.get(drug, '') if (drug and use_hints) else '')
@@ -1004,16 +1074,8 @@ SAFETY_EVIDENCE_SUMMARIES = [
     ('amoxicillin', 'PMC8919213', 'Erişkin yüksek-doz intravenöz amoksisilin kohortunda kristalüri ile akut böbrek hasarı ilişkisi görülmüştür; pediatrik oral kullanıma genellenmez.'),
 ]
 
-safety_docs = [
-    {
-        'drug': drug, 'pmcid': sid, 'source': sid, 'page': 'küratör özeti',
-        'title': SAFETY_REFERENCES[sid]['title'], 'corpus': 'safety_evidence',
-        'url': SAFETY_REFERENCES[sid]['url'], 'text': summary,
-        'evidence_scope': SAFETY_REFERENCES[sid]['population'],
-    }
-    for drug, sid, summary in SAFETY_EVIDENCE_SUMMARIES
-]
-safety_embeddings = build_embeddings(safety_docs)
+safety_docs = []
+safety_embeddings = None
 
 
 # Güvenlik bilgisini doz kaynaklarıyla karıştırmıyoruz.
@@ -1511,6 +1573,7 @@ def safety_info_response(drugs, user_text, top_k, parsed):
 
 
 def academic_pediatric_agent(user_text: str, top_k: int = 4):
+    initialize()
     # Rejim doğrulama sorusu ("300 mg verdim, doğru mu?") → check_proposed_regimen
     # Kaza/aşım kelimeleri içerirse buraya girmez, guardrail'e düşer.
     if looks_like_regimen_check(user_text):
@@ -1646,6 +1709,7 @@ def academic_pediatric_agent(user_text: str, top_k: int = 4):
         'disclaimer': DISCLAIMER,
     }
 def compute_dose_from_structured_data(yas, kilo, yas_birimi, ilac, endikasyon=None):
+    initialize()
     """
     Yapılandırılmış veriden DOĞRUDAN doz hesaplar (Gemini NLU'ya gerek yok).
     Gemini sadece AÇIKLAMA için kullanılır; başarısız olursa Python sonucu yine döner.
@@ -1729,31 +1793,32 @@ def compute_dose_from_structured_data(yas, kilo, yas_birimi, ilac, endikasyon=No
 # ---------------------------------------------------------------
 # GÜVENLİK TESTLERİ (Gemini çağrısı gerektirmez)
 # ---------------------------------------------------------------
-assert len(SAFETY_PROFILES) == 3
-assert len(SAFETY_EVIDENCE_SUMMARIES) >= 9
-assert safety_profile_for('paracetamol')['sources'][0]['url'].startswith('https://pmc.ncbi.nlm.nih.gov/')
-assert any('karaciğer' in x for x in safety_profile_for('paracetamol')['excess_effects'])
-assert any('böbrek' in x for x in safety_profile_for('ibuprofen')['excess_effects'])
-assert any('vaka' in x.lower() for x in safety_profile_for('amoxicillin')['excess_effects'])
+def run_self_tests():
+    assert len(SAFETY_PROFILES) == 3
+    assert len(SAFETY_EVIDENCE_SUMMARIES) >= 9
+    assert safety_profile_for('paracetamol')['sources'][0]['url'].startswith('https://pmc.ncbi.nlm.nih.gov/')
+    assert any('karaciğer' in x for x in safety_profile_for('paracetamol')['excess_effects'])
+    assert any('böbrek' in x for x in safety_profile_for('ibuprofen')['excess_effects'])
+    assert any('vaka' in x.lower() for x in safety_profile_for('amoxicillin')['excess_effects'])
 
 # Teorik doz/yan etki sorusu ile gerçek maruziyeti birbirinden ayır.
-assert not suspected_real_exposure('Parasetamol fazla kullanılırsa yan etkileri neler?')
-assert suspected_real_exposure('Çocuğum yanlışlıkla parasetamol içti!')
-assert suspected_real_exposure('2 kez verdik yanlışlıkla ibuprofen')
-assert looks_like_safety_question('Amoksisilin aşırı dozunun yan etkileri?')
-assert wants_dose_calculation('10 yaş 40 kg parasetamol doz hesabı yap ve yan etkileri yaz.')
-assert clearly_research_topic('RAG hallucination riskleri nelerdir?')
+    assert not suspected_real_exposure('Parasetamol fazla kullanılırsa yan etkileri neler?')
+    assert suspected_real_exposure('Çocuğum yanlışlıkla parasetamol içti!')
+    assert suspected_real_exposure('2 kez verdik yanlışlıkla ibuprofen')
+    assert looks_like_safety_question('Amoksisilin aşırı dozunun yan etkileri?')
+    assert wants_dose_calculation('10 yaş 40 kg parasetamol doz hesabı yap ve yan etkileri yaz.')
+    assert clearly_research_topic('RAG hallucination riskleri nelerdir?')
 
-assert lexical_drugs('Parasetamol ve ibuprofen dozu') == ['paracetamol', 'ibuprofen']
-assert lexical_drugs('İbuprofenin yan etkileri') == ['ibuprofen']
+    assert lexical_drugs('Parasetamol ve ibuprofen dozu') == ['paracetamol', 'ibuprofen']
+    assert lexical_drugs('İbuprofenin yan etkileri') == ['ibuprofen']
 
 # Şüpheli gerçek maruziyet durumunda Gemini/dose calculator ÇAĞRILMADAN erken dönüş.
-_demo = academic_pediatric_agent('Çocuğum yanlışlıkla parasetamol içti!', top_k=2)
-assert _demo['intent'] == 'suspected_exposure'
-assert _demo['calculation'] is None
-assert '114' in _demo['answer'] and '112' in _demo['answer']
-assert len(_demo['safety_evidence']) > 0
-print('✅ 3 ilacın yan etki kartları, PubMed/PMC kaynakları ve acil maruziyet guardrail testleri geçti.')
+    _demo = academic_pediatric_agent('Çocuğum yanlışlıkla parasetamol içti!', top_k=2)
+    assert _demo['intent'] == 'suspected_exposure'
+    assert _demo['calculation'] is None
+    assert '114' in _demo['answer'] and '112' in _demo['answer']
+    assert len(_demo['safety_evidence']) > 0
+    print('✅ 3 ilacın yan etki kartları, PubMed/PMC kaynakları ve acil maruziyet guardrail testleri geçti.')
 
 
 # ---------------------------------------------------------------
@@ -2786,6 +2851,8 @@ def chat():
 
 
 if __name__ == '__main__':
+    initialize()
+    run_self_tests()
     if OFFLINE_EVAL:
         run_all_evaluations()
     elif '--test' in sys.argv:

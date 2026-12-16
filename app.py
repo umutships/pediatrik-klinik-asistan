@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, jsonify
 
-from Proje import academic_pediatric_agent, compute_dose_from_structured_data
+from Proje import academic_pediatric_agent, compute_dose_from_structured_data, initialize
+initialize()
 
 app = Flask(__name__)
 app.json.ensure_ascii = False
