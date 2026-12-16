@@ -161,6 +161,15 @@ Python, Flask, Google Gemini (`google-genai`), `sentence-transformers`, PyTorch,
 - Doz değerleri deterministik kurallarla hesaplansa da kural tabloları ve KÜB özetleri hatalı veya güncelliğini yitirmiş olabilir. Mutlaka ilacın güncel KÜB/prospektüsüyle ve kaynak PDF'lerle doğrulanmalıdır.
 - Gemini tarafından üretilen açıklamalar hata içerebilir.
 - Zehirlenme veya aşırı doz şüphesinde beklemeden bir sağlık kuruluşuna başvurun veya Ulusal Zehir Danışma Merkezi'ni (114) arayın.
+  ## Bağımsız Doğrulama
+
+   geri bildirim üzerine beklenen doz değerlerinin kodla aynı kuraldan değil, **kaynak makalelerden bağımsız** hesaplanması için çalışma kağıdı hazırlanmıştır:
+
+- **Dosya:** [`Bagimsiz_Dogrulama_Calisma_Kagidi.xlsx`](Bagimsiz_Dogrulama_Calisma_Kagidi.xlsx)
+- **Sayfa 1 — Doz vakaları:** 40+ vaka, ikinci kişi (eczacı/hekim) tarafından kaynak makalelerden bağımsız hesaplanır; "Kod beklenen" sütunu **gizlenerek** doldurulur. Eşleşme sütunu otomatik ✓/✗ verir.
+- **Sayfa 2 — TİTCK KÜB doğrulama:** Her ilaç için KÜB PDF'i açılır, ilgili cümle alıntılanır, **sayfa numarası** yazılır. Tamamlanınca koddaki "doğrulayınız" notları kaldırılır.
+
+> ⚠️ Bu dosya **şablon** olarak teslim edilmiştir; sarı hücrelerin doldurulması ve eczacı/hekim imzası gelecek çalışmada yapılacaktır.
 
 ## Projeye Katkı Sağlayanlar
 
