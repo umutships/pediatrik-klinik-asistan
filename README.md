@@ -78,6 +78,7 @@ Görsel kavramsal mimariyi gösterir; kodun birebir servis/topoloji diyagramı d
 .
 ├── app.py                 # Flask uygulaması (/, /hesapla, /soru)
 ├── Proje.py               # RAG, doz hesaplayıcı, TİTCK kontrolü, Gemini ajanı, testler
+├── Bagimsiz_Dogrulama_Calisma_Kagidi.xlsx
 ├── requirements.txt
 ├── templates/
 │   └── index.html
