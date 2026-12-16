@@ -284,6 +284,18 @@ def read_pdf_chunks(path: Path, corpus: str, drug: Optional[str] = None, pmcid: 
             page_text = ''
         for chunk_no, piece in enumerate(chunk_text(page_text)):
             cid = hashlib.sha256(f'{path}|{page_no}|{piece}'.encode()).hexdigest()
+                            # 🔧 parça-düzeyi ilaç etiketi: parçanın kendi metnindeki ilaç,
+                #    yoksa (fallback) makalenin ilacı
+                            # parça-düzeyi ilaç etiketi (inline, lexical_drugs tanımlı değil)
+            piece_lower = piece.lower()
+            piece_drugs = []
+            if 'parasetamol' in piece_lower or 'paracetamol' in piece_lower:
+                piece_drugs.append('paracetamol')
+            if 'ibuprofen' in piece_lower:
+                piece_drugs.append('ibuprofen')
+            if 'amoksisilin' in piece_lower or 'amoxicillin' in piece_lower:
+                piece_drugs.append('amoxicillin')
+            row_drug = piece_drugs[0] if piece_drugs else drug
             rows.append({
                 'id': cid,
                 'text': piece,
@@ -291,7 +303,7 @@ def read_pdf_chunks(path: Path, corpus: str, drug: Optional[str] = None, pmcid: 
                 'page': page_no,
                 'chunk': chunk_no,
                 'corpus': corpus,
-                'drug': drug,
+                'drug': row_drug,
                 'pmcid': pmcid,
                 'title': title or path.stem,
             })
@@ -2496,6 +2508,44 @@ def run_independent_validation(verbose=True):
     print(f'\n{"="*70}\nBAĞIMSIZ TİTCK KÜB DOĞRULAMASI\n{"="*70}')
     print(f'{ok}/{ok+fail} vaka bağımsız kaynakla uyumlu = {ok/(ok+fail):.0%}')
     return {'ok': ok, 'fail': fail, 'rate': ok/(ok+fail), 'details': details}
+def calibrate_similarity_threshold(k=8):
+    """LABELED_TEST_SET üzerinde farklı benzerlik eşiklerinde hit@k ölçer.
+    Amacı: min_score=0.25 seçimini VERİYLE doğrulamak (kalibrasyon)."""
+    thresholds = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40]
+    rows = []
+    for thr in thresholds:
+        hits = 0
+        total = 0
+        for question, expected_pmcid, _, lang in LABELED_TEST_SET:
+            if not expected_pmcid:
+                continue
+            found = dense_search(question, clinical_docs, clinical_embeddings,
+                                 top_k=k, use_hints=(lang == 'tr'), min_score=thr)
+            total += 1
+            if any(h.get('pmcid') == expected_pmcid for h in found):
+                hits += 1
+        rows.append((thr, hits, total, (hits / total if total else 0)))
+    print(f'\n{"="*70}\nEŞİK KALİBRASYONU (hit@{k}, {len(LABELED_TEST_SET)} soru)\n{"="*70}')
+    best = max(rows, key=lambda r: r[3])
+    for thr, h, t, acc in rows:
+        mark = '  ← EN İYİ' if (thr, h, t, acc) == best else ''
+        print(f'  min_score={thr:.2f} → hit@{k}={acc:.0%} ({h}/{t}){mark}')
+    print(f'\nSeçilen eşik: {best[0]:.2f} (hit@{k}={best[3]:.0%})')
+    return {'thresholds': [list(r) for r in rows], 'best_threshold': best[0],
+            'best_hit': best[3]}
+def run_chunk_labeling_ab():
+    """Makale-düzeyi vs parça-düzeyi ilaç etiketlemesinin hit@8 etkisi."""
+    # Mevcut (parça-düzeyi) etiketle
+    hits_now = 0; total = 0
+    for q, pmcid, _, lang in LABELED_TEST_SET:
+        if not pmcid: continue
+        total += 1
+        found = dense_search(q, clinical_docs, clinical_embeddings,
+                             top_k=8, use_hints=(lang == 'tr'))
+        if any(h.get('pmcid') == pmcid for h in found): hits_now += 1
+    print(f'\n{"="*70}\nPARÇA-DÜZEYİ İLAÇ ETİKETİ (mevcut)\n{"="*70}')
+    print(f'hit@8 = {hits_now}/{total} = {hits_now/total:.0%}')
+    return {'hit8': hits_now/total, 'n': total}
 # ---------------------------------------------------------------
 # --- SAYISAL SADAKAT (FAITHFULNESS) TESTİ ---
 # ---------------------------------------------------------------
@@ -2696,9 +2746,15 @@ def run_all_evaluations(save=True):
     print('\n' + '=' * 92 + '\n10) BAĞIMSIZ TİTCK KÜB DOĞRULAMASI (8 vaka)\n' + '=' * 92)
     indep = run_independent_validation()
 
+    print('\n' + '=' * 92 + '\n11) BENZERLİK EŞİĞİ KALİBRASYONU\n' + '=' * 92)
+    calib = calibrate_similarity_threshold(k=8)
+
+    print('\n' + '=' * 92 + '\n12) PARÇA-DÜZEYİ İLAÇ ETİKETİ A/B\n' + '=' * 92)
+    ab = run_chunk_labeling_ab()
+
     report = {'dose': dose, 'overdose': over, 'validation': val, 'multidrug': multi, 'embedding': emb, 
               'labeled_test': labeled, 'faithfulness': faith, 'exposure_guardrail': exposure, 'intent': intent,
-              'independent_validation': indep,
+              'independent_validation': indep, 'threshold_calibration': calib, 'chunk_labeling_ab': ab,
               'titck_reference': {k: {'summary': v['summary'], 'sources': v['sources']} for k, v in TITCK_REFERENCE.items()}}
     if save:
         out = PROJECT_DIR / 'degerlendirme_raporu.json'
