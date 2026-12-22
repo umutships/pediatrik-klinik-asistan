@@ -323,19 +323,19 @@ def initialize():
 
     # (c) AI/RAG dizini: gömme, parçalar doldurulduktan SONRA hesaplanır
     ai_docs = []
-    for path in sorted(PROJECT_DIR.glob('*.pdf')):
+    for path in sorted(PROJECT_DIR.glob('*.pdf')):                      
         ai_docs.extend(read_pdf_chunks(path, corpus='ai_evidence'))
     ai_embeddings = load_or_build_embeddings(ai_docs, 'ai')
 
     # (d) Güvenlik dokümanları
     safety_docs = [
-        {'drug': drug, 'drugs': [drug], 'pmcid': sid, 'source': sid, 'page': 'küratör özeti',
+        {'id': sid, 'drug': drug, 'drugs': [drug], 'pmcid': sid, 'source': sid, 'page': 'küratör özeti',
          'title': SAFETY_REFERENCES[sid]['title'], 'corpus': 'safety_evidence',
          'url': SAFETY_REFERENCES[sid]['url'], 'text': summary,
          'evidence_scope': SAFETY_REFERENCES[sid]['population']}
         for drug, sid, summary in SAFETY_EVIDENCE_SUMMARIES
     ]
-    safety_embeddings = build_embeddings(safety_docs)
+    safety_embeddings = load_or_build_embeddings(safety_docs, 'safety')
 
     print('Clinical chunk:', len(clinical_docs), '| AI/RAG chunk:', len(ai_docs))
     _runtime_ready = True
