@@ -159,7 +159,7 @@ python Proje.py --eval    # değerlendirme raporu (Gemini gerekmez)
 
 ## Test ve değerlendirme altyapısı
 
-`python Proje.py --eval` Gemini anahtarı gerektirmeyen hesaplama, aşırı doz, JSON doğrulama, çoklu ilaç, retrieval, etiketli RAG ve otomatik KÜB karşılaştırma kontrollerini çalıştırıp `pediatrik_rag/degerlendirme_raporu.json` raporunu üretir. `python Proje.py --test` canlı Gemini niyet sınıflandırması ve sayısal sadakat gibi model erişimi gerektiren kontrolleri de çalıştırır. `test_research_evidence.py` evidence gate ve etiketli retrieval ölçüm mantığına yönelik birim testlerini içerir.
+`python Proje.py --eval` Gemini anahtarı gerektirmeyen hesaplama, aşırı doz, JSON doğrulama, çoklu ilaç, retrieval, etiketli RAG ve otomatik KÜB karşılaştırma kontrollerini çalıştırıp `pediatrik_rag/degerlendirme_raporu.json` raporunu üretir. `python Proje.py --test` canlı Gemini niyet sınıflandırması ve sayısal sadakat gibi model erişimi gerektiren kontrolleri de çalıştırır. `test_research_evidence.py` evidence gate ve etiketli retrieval ölçüm mantığına yönelik birim testlerini; `test_faithfulness_audit.py` sayısal sadakat denetiminin birim ayrımı ve kategori raporlamasına yönelik birim testlerini içerir.
 
 ## API uç noktaları
 
@@ -186,6 +186,8 @@ Aşağıdaki sonuçlar kod içi testlerdir; klinik doğrulama, uzman onayı veya
 | AI/RAG araştırma soruları | 5/5 | Sabit araştırma sorgularında beklenen kaynak bulunması |
 | AI/RAG araştırma hit@5 | %100 | Bu beş testte beklenen kaynağın ilk beş sonuçta bulunması |
 | Etiketli RAG hit@8 | 18 puanlanabilir soruda %100 | Beklenen makalenin ilk sekiz sırada bulunması |
+| Etiketli RAG Türkçe MRR | 0,64 | Türkçe puanlanabilir sorular için ortalama reciprocal rank |
+| Etiketli RAG İngilizce MRR | 0,69 | İngilizce puanlanabilir sorular için ortalama reciprocal rank |
 | Doz hesaplama | 19/19 | Kodlanmış hesaplama vakalarının beklenen sonuçla eşleşmesi |
 | Aşırı doz kontrolü | 21/21 | Sabit vaka kümesindeki sınıflandırma sonuçları |
 | Gemini JSON doğrulama | 11/11 | Çıkarılan yaş/kilo verisi ve metin tutarlılığı vakaları |
@@ -194,11 +196,12 @@ Aşağıdaki sonuçlar kod içi testlerdir; klinik doğrulama, uzman onayı veya
 | Guard katmanı | 36/36 | Kural tabanlı yönlendirme vakaları |
 | Gemini canlı niyet | 17/17 ham, 17/17 nihai rota | Ham model sınıfı ve deterministik düzeltme sonrası rota |
 | TİTCK otomatik karşılaştırma | 8/8 | Kodlanmış beklenen karşılaştırma vakaları |
-| Sayısal sadakat | 66/66 raporlanan değer | Açıklamadaki sayısal değerlerin izin verilen Python sonucuyla uyuşması |
+| Dış maruziyet testi | 23/23 | Dış maruziyet vaka kümesindeki beklenen sınıflandırmalar |
+| Eski sayısal sadakat ölçümü | 20 vaka; 64 çıkarılan değer; 64/64 (%100) | Eski regex çıkarıcısının bulduğu değerlerin eski Boolean kabul koşullarından geçmesi |
 
 Etiketli RAG kümesinde 20 sorunun 18'i değerlendirilebilir: Türkçe 10/11, İngilizce 8/9. İki soru beklenen kaynak etiketi bulunmadığı için puanlanabilir kümenin dışında kalır. Hit@8, beklenen makalenin ilk sekizde bulunup bulunmadığını; MRR (Mean Reciprocal Rank), bulunduğu sıranın tersini ortalama olarak ölçer. %100 hit@8 klinik yanıtların doğruluğunu değil, bu kümedeki kaynak getirimini gösterir.
 
-Canlı niyet sınıflandırmasında raporlanan model çoğunlukla `gemini-3.5-flash-lite` olmuştur. Canlı Gemini çalışmasında bir sayısal sadakat isteği geçici **503 servis hatası** almıştır. Diğer sayısal kontrollerde 66/66 değer sadık raporlanmıştır. Servis/model yanıtları değişebileceğinden canlı sonuçlar tekrar çalıştırmalarda farklılaşabilir.
+Sayısal sadakatteki **64/64**, 20 test vakasının Gemini açıklamalarında eski regex'in çıkardığı toplam 64 sayının eski kabul koşullarından geçtiğini bildirir. Bu ölçüm klinik doz doğruluğu, kaynak doğruluğu veya bağımsız klinik doğrulama değildir. Yeni denetim mekanizması ham açıklamaları ve birim/kategori ayrıntılarını kaydedecek şekilde geliştirilmiştir; ancak 22 Aralık 2026 tarihli canlı test çıktısında bu yeni mekanizmanın sonucu bulunmadığından yeni ölçüm için doğrulanmış bir oran raporlanmamaktadır. Canlı Gemini sonuçları servis/model yanıtlarına göre tekrar çalıştırmalarda değişebilir.
 
 ## Sınırlamalar ve gelecek çalışmalar
 
@@ -212,13 +215,13 @@ Canlı niyet sınıflandırmasında raporlanan model çoğunlukla `gemini-3.5-fl
 
 ## Akademik ve tıbbi sorumluluk
 
-- Bu proje bir ders projesidir; **eğitim ve araştırma amacıyla** hazırlanmıştır.
+- Bu proje bir ders projesi ve **eğitim/araştırma prototipidir**; **eğitim ve araştırma amacıyla** hazırlanmıştır.
 - Sistem **klinik olarak doğrulanmamıştır** ve hiçbir sağlık kurumu veya hekim tarafından onaylanmamıştır.
 - Çıktılar **tıbbi tavsiye, teşhis veya tedavi önerisi değildir**; hekim ya da eczacı görüşünün yerine geçmez.
 - **Gerçek hasta bakımında, ilaç dozu belirlemede veya acil durumlarda kullanılmamalıdır.**
 - Doz değerleri deterministik kurallarla hesaplansa da kural tabloları ve KÜB özetleri hatalı veya güncelliğini yitirmiş olabilir. Mutlaka ilacın güncel KÜB/prospektüsüyle ve kaynak PDF'lerle doğrulanmalıdır.
 - Gemini tarafından üretilen açıklamalar hata içerebilir; canlı serviste geçici 503 hatası görülmüş ve model yanıtlarının değişebileceği kaydedilmiştir.
-- TİTCK otomatik karşılaştırmasının 8/8 geçmesi hekim/eczacı incelemesi değildir; uzman incelemesi henüz yapılmamıştır.
+- TİTCK karşılaştırması seçilmiş ürünlere ait kodlanmış otomatik kaynak değerlerini karşılaştırır; 8/8 geçmesi bağımsız klinik doğrulama veya hekim/eczacı incelemesi değildir. Otomatik testler uzman hekim/eczacı incelemesinin yerine geçmez; uzman incelemesi henüz yapılmamıştır.
 - Zehirlenme veya aşırı doz şüphesinde beklemeden bir sağlık kuruluşuna başvurun veya Ulusal Zehir Danışma Merkezi'ni (114) arayın.
 
 ## Projeye katkı sağlayanlar
