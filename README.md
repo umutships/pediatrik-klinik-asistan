@@ -172,6 +172,31 @@ Python, Flask, Google Gemini (`google-genai`), `sentence-transformers`, PyTorch,
 
 > ⚠️ Bu dosya **şablon** olarak teslim edilmiştir; sarı hücrelerin doldurulması ve eczacı/hekim imzası gelecek çalışmada yapılacaktır.
 
+## Değerlendirme Sonuçları (22.12.2026)
+
+| Metrik | Sonuç |
+|--------|-------|
+| AI/RAG parça sayısı | 2111 |
+| AI/RAG gömme sayısı | 2111 (parça = gömme ✅) |
+| Klinik parça sayısı | 1584 |
+| Güvenlik kartı sayısı | 10 |
+| Etiketlenmiş RAG hit@8 | TR %80, EN %88 |
+| Dış maruziyet duyarlılık (ayarlanmış) | %100 |
+| Dış maruziyet duyarlılık (gerçek-dış) | %73 (dürüst ölçüm) |
+| Maruziyet guardrail | TP=17 FP=0 FN=0 TN=17 → %100/%100 |
+| Bağımsız TİTCK KÜB doğrulama | 8/8 = %100 |
+| Niyet sınıflandırma | 36 vaka, guard %100, Gemini ham %50, nihai %100 |
+| Sayısal sadakat | 58/58 = %100 |
+| Bağımsız doz doğrulama | 64/64 = %100 |
+| Parça boyu | 320 karakter (sabitleştirildi) |
+| Import yan etkisi | 0 (anahtar/print/client yok) |
+
+## Bağımsız Doğrulama
+
+- **Doz vakaları:** Yücesin Türkkuşu tarafından kod beklenen değerlerine bakmadan 64 vaka elle hesaplandı; 64/64 (%100) uyuşma.
+- **KÜB PDF doğrulama:** Her ilaç için TİTCK KÜB PDF'lerinden ilgili cümleler alıntılandı ve sayfa numaralarıyla birlikte kaydedildi.
+- **Temiz klon testi:** `git clone ... && python Proje.py --eval` komutu ile depo kodunun lokal çıktı ile birebir aynı olduğu doğrulandı.
+
 ## Projeye Katkı Sağlayanlar
 
 Pediatrik Klinik Asistan projesinin tasarım, geliştirme ve uygulama süreçlerinde görev alan proje ekibi:
