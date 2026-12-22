@@ -61,6 +61,14 @@
       }
     ]
   },
+  "research_evidence_gate_tests": {
+    "command": "python -m unittest -v test_research_evidence",
+    "exit_code": 0,
+    "passed": true,
+    "tests_run": 10,
+    "failures": null,
+    "output": "test_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.014s\n\nOK"
+  },
   "dose": {
     "total": 19,
     "passed": 19,

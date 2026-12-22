@@ -1502,7 +1502,8 @@ def format_final_range(fr):
 
 def explain_dose_with_gemini(user_text, parsed, calculation, evidence, final_range=None):
     # Eşik altı kanıt kontrolü
-    if not evidence or (evidence and evidence[0].get('score', 0) < 0.25):
+    # dense_search sonuçları azalan cosine score ile döner; ilk hit en güçlüdür.
+    if not evidence or evidence[0].get('score', 0) < 0.25:
         return NO_EVIDENCE + '\n' + format_final_range(final_range or calculation)
 
     fr = final_range or {}
@@ -1543,9 +1544,58 @@ RAG KANITI:
 
 NO_EVIDENCE = 'Bu soru için yeterli kaynak bulunamadı.'
 
+# dense_search'in normalize embedding cosine skorları için mevcut retrieval
+# tabanı 0.25'tir. Akademik yanıt bu tabanı kullanır; ayrıca sorgu içeriğinden
+# en az iki anlamlı terimin kaynak metninde bulunmasını ister. Skor tek başına
+# konu ilişkisini kanıtlamaz.
+RESEARCH_MIN_SCORE = 0.25
+RESEARCH_STOPWORDS = set('''a an the and or for from with into about how why what which
+ve veya ile için göre neden nasıl nedir nelerdir da de bir bu şu mı mi mu mü
+in on of to is are can does do'''.split())
+RESEARCH_TR_SUFFIXES = tuple(sorted('''larından lerinden larından ları leri
+lardan lerden larca lerce lık lik luk lük lı li lu lü nın nin nun nün
+dan den tan ten ına ine una üne ında inde unda ünde ı i u ü a e lar ler'''.split(),
+    key=len, reverse=True))
+
+
+def _research_token_forms(token):
+    """Small suffix normalizer for Turkish inflections; no external NLP model."""
+    word = token.casefold()
+    forms = {word}
+    for suffix in RESEARCH_TR_SUFFIXES:
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            forms.add(word[:-len(suffix)])
+            break
+    return forms
+
+
+def research_evidence_is_sufficient(user_text, evidence):
+    if not evidence:
+        return False
+    query_terms = [t.casefold() for t in re.findall(r'[^\W_]+', user_text, flags=re.UNICODE)
+                   if len(t) > 2 and t.casefold() not in RESEARCH_STOPWORDS]
+    if not query_terms:
+        return False
+    query_term_forms = [_research_token_forms(t) for t in query_terms]
+    required_overlap = min(2, len(query_terms))
+    # Each hit must independently pass score and lexical relevance.
+    for hit in evidence:
+        try:
+            score = float(hit.get('score', 0) or 0)
+        except (TypeError, ValueError):
+            continue
+        if score < RESEARCH_MIN_SCORE:
+            continue
+        source_tokens = re.findall(
+            r'[^\W_]+', f"{hit.get('title', '')} {hit.get('text', '')}", flags=re.UNICODE)
+        source_forms = set().union(*(_research_token_forms(t) for t in source_tokens)) if source_tokens else set()
+        overlap_count = sum(bool(forms.intersection(source_forms)) for forms in query_term_forms)
+        if overlap_count >= required_overlap:
+            return True
+    return False
 
 def answer_research_with_gemini(user_text, evidence):
-    if not evidence:
+    if not research_evidence_is_sufficient(user_text, evidence):
         return NO_EVIDENCE
     prompt = f"""
 Aşağıdaki akademik RAG kanıtını kullanarak soruya Türkçe yanıt ver.
@@ -3210,6 +3260,22 @@ def run_external_exposure_test():
     return out
 
 def run_all_evaluations(save=True):
+    evidence_tests = subprocess.run(
+        [sys.executable, '-m', 'unittest', '-v', 'test_research_evidence'],
+        cwd=Path(__file__).resolve().parent, capture_output=True, text=True,
+        encoding='utf-8', errors='replace', check=False,
+    )
+    evidence_output = (evidence_tests.stdout + evidence_tests.stderr).strip()
+    test_count = re.search(r'Ran (\d+) tests?', evidence_output)
+    failure_count = re.search(r'failures=(\d+)', evidence_output)
+    evidence_gate = {
+        'command': 'python -m unittest -v test_research_evidence',
+        'exit_code': evidence_tests.returncode,
+        'passed': evidence_tests.returncode == 0,
+        'tests_run': int(test_count.group(1)) if test_count else None,
+        'failures': int(failure_count.group(1)) if failure_count else None,
+        'output': evidence_output,
+    }
     print('\n' + '=' * 92 + '\n1) DOZ HESAPLAYICI DEĞERLENDİRMESİ (beklenen değerli)\n' + '=' * 92)
     dose = run_dose_evaluation()
     print(f"\nToplam {dose['total']} | Başarılı {dose['passed']} | Başarısız {dose['failed']} | Hata türleri: {dose['error_types'] or 'yok'}")
@@ -3259,7 +3325,9 @@ def run_all_evaluations(save=True):
     print('\n' + '=' * 92 + '\n14) AI/RAG DİZİNİ VE ARAŞTIRMA SORULARI\n' + '=' * 92)
     research = run_research_index_test()
 
-    report = {'external_exposure': external, 'research_index': research, 'dose': dose, 'overdose': over, 'validation': val, 'multidrug': multi, 'embedding': emb, 
+    report = {'external_exposure': external, 'research_index': research,
+              'research_evidence_gate_tests': evidence_gate,
+              'dose': dose, 'overdose': over, 'validation': val, 'multidrug': multi, 'embedding': emb,
               'labeled_test': labeled, 'faithfulness': faith, 'exposure_guardrail': exposure, 'intent': intent,
               'exposure_rule_tests': {'calibration': exposure, 'teacher': external['teacher'],
                                       'new_external': external['new_external']},
