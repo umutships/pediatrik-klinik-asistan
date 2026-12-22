@@ -53,9 +53,8 @@ def hesapla():
     if not (0 < kilo <= 150):
         return jsonify({'ok': False, 'error': 'Kilo 0-150 kg arasında olmalıdır.'}), 400
     
-    # ✅ YENİ: Doğrudan yapılandırılmış veriden hesapla (Gemini NLU yok)
     # Gemini sadece AÇIKLAMA için kullanılır; başarısız olursa Python sonucu yine döner.
-        # ✅ YENİ: Doğrudan yapılandırılmış veriden hesapla (Gemini NLU yok)
+    # Doğrudan yapılandırılmış veriden hesapla (Gemini NLU yok)
     try:
         result = compute_dose_from_structured_data(
             yas=yas, kilo=kilo, yas_birimi=yas_birimi,
@@ -81,8 +80,8 @@ def soru():
     try:
         cevap = academic_pediatric_agent(metin, top_k=4)
     except Exception:
-          app.loger.exception('Sunucu hatası')
-          return hata('Sunucu hatası oluştu. Lütfen tekrar deneyin.', 500)
+        app.logger.exception('Sunucu hatası')
+        return hata('Sunucu hatası oluştu. Lütfen tekrar deneyin.', 500)
 
     return jsonify(cevap)
 
