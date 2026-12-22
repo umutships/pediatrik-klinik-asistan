@@ -81,6 +81,17 @@ class ResearchEvidenceTests(unittest.TestCase):
         self.assertTrue(result.startswith(Proje.NO_EVIDENCE))
         generate.assert_not_called()
 
+    def test_labeled_metrics_report_actual_scored_denominators(self):
+        with patch.object(Proje, 'dense_search', return_value=[{'pmcid': 'PMC10459115', 'score': 0.8}]), \
+             patch.object(Proje, 'clinical_docs', []), patch.object(Proje, 'clinical_embeddings', None):
+            result = Proje.run_labeled_test(verbose=False)
+        self.assertEqual(result['n_total'], len(Proje.LABELED_TEST_SET))
+        self.assertEqual(result['n_scored'], 18)
+        self.assertEqual(result['n_unscored'], 2)
+        self.assertEqual(result['language_counts']['tr'], {'total': 11, 'scored': 10})
+        self.assertEqual(result['language_counts']['en'], {'total': 9, 'scored': 8})
+        self.assertEqual(len(result['unscored']), 2)
+
 
 if __name__ == '__main__':
     unittest.main()

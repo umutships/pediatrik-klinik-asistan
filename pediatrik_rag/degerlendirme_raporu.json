@@ -1,4 +1,6 @@
 {
+  "run_type": "live_test",
+  "generated_at_utc": "2026-12-22T21:48:52.974589+00:00",
   "external_exposure": {
     "teacher": {
       "n": 6,
@@ -65,9 +67,9 @@
     "command": "python -m unittest -v test_research_evidence",
     "exit_code": 0,
     "passed": true,
-    "tests_run": 10,
+    "tests_run": 11,
     "failures": null,
-    "output": "test_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.014s\n\nOK"
+    "output": "======================================================================\nETİKETLİ TEST SETİ SONUÇLARI\n======================================================================\nTürkçe: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\nİngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.014s\n\nOK"
   },
   "dose": {
     "total": 19,
@@ -666,17 +668,17 @@
       "n_pairs": 9,
       "top_k": 5,
       "tr": {
-        "top1_drug": 0.8888888888888888,
+        "top1_drug": 1.0,
         "drug_hit_at_k": 1.0,
-        "dose_pattern_at_k": 0.6666666666666666
+        "dose_pattern_at_k": 0.5555555555555556
       },
       "en": {
         "top1_drug": 1.0,
         "drug_hit_at_k": 1.0,
         "dose_pattern_at_k": 0.8888888888888888
       },
-      "mean_jaccard_tr_vs_en": 0.7345679012345678,
-      "en_top1_in_tr_topk_rate": 0.8888888888888888,
+      "mean_jaccard_tr_vs_en": 0.6361111111111111,
+      "en_top1_in_tr_topk_rate": 0.7777777777777778,
       "ai_corpus": {
         "n_pairs": 3,
         "tr_keyword_hit_at_k": 1.0,
@@ -684,11 +686,11 @@
       },
       "truncation": {
         "max_seq_length": 128,
-        "n_chunks": 3411,
-        "over_limit": 32,
-        "over_limit_rate": 0.009381413075344474,
-        "mean_tokens": 93.5259454705365,
-        "max_tokens": 146
+        "n_chunks": 3130,
+        "over_limit": 0,
+        "over_limit_rate": 0.0,
+        "mean_tokens": 98.0,
+        "max_tokens": 113
       }
     },
     "rows": [
@@ -699,40 +701,10 @@
           "drug_hit_at_k": true,
           "dose_pattern_at_k": true,
           "keys": [
-            "01_ibuprofen_children_evidence_review.pdf|13",
+            "01_ibuprofen_children_evidence_review.pdf|14",
             "01_pediatric_pain_paracetamol.pdf|5",
             "01_pediatric_pain_paracetamol.pdf|6",
-            "02_paracetamol_pediatric_review.pdf|2",
-            "02_paracetamol_pediatric_review.pdf|5"
-          ],
-          "top1_key": "02_paracetamol_pediatric_review.pdf|5"
-        },
-        "en": {
-          "top1_drug": true,
-          "drug_hit_at_k": true,
-          "dose_pattern_at_k": true,
-          "keys": [
-            "01_ibuprofen_children_evidence_review.pdf|13",
-            "01_pediatric_pain_paracetamol.pdf|5",
-            "01_pediatric_pain_paracetamol.pdf|6",
-            "02_paracetamol_pediatric_review.pdf|2",
-            "02_paracetamol_pediatric_review.pdf|5"
-          ],
-          "top1_key": "02_paracetamol_pediatric_review.pdf|2"
-        },
-        "jaccard": 1.0,
-        "en_top1_in_tr_topk": true
-      },
-      {
-        "drug": "paracetamol",
-        "tr": {
-          "top1_drug": true,
-          "drug_hit_at_k": true,
-          "dose_pattern_at_k": true,
-          "keys": [
-            "01_ibuprofen_children_evidence_review.pdf|13",
-            "01_pediatric_pain_paracetamol.pdf|5",
-            "01_pediatric_pain_paracetamol.pdf|9",
+            "02_paracetamol_pediatric_review.pdf|16",
             "02_paracetamol_pediatric_review.pdf|2"
           ],
           "top1_key": "02_paracetamol_pediatric_review.pdf|2"
@@ -742,14 +714,14 @@
           "drug_hit_at_k": true,
           "dose_pattern_at_k": true,
           "keys": [
-            "01_ibuprofen_children_evidence_review.pdf|13",
             "01_pediatric_pain_paracetamol.pdf|5",
-            "01_pediatric_pain_paracetamol.pdf|9",
-            "02_paracetamol_pediatric_review.pdf|2"
+            "01_pediatric_pain_paracetamol.pdf|6",
+            "02_paracetamol_pediatric_review.pdf|2",
+            "02_pediatric_pain_ibuprofen.pdf|6"
           ],
           "top1_key": "02_paracetamol_pediatric_review.pdf|2"
         },
-        "jaccard": 1.0,
+        "jaccard": 0.5,
         "en_top1_in_tr_topk": true
       },
       {
@@ -758,12 +730,42 @@
           "top1_drug": true,
           "drug_hit_at_k": true,
           "dose_pattern_at_k": true,
+          "keys": [
+            "01_ibuprofen_children_evidence_review.pdf|14",
+            "01_pediatric_pain_paracetamol.pdf|5",
+            "01_pediatric_pain_paracetamol.pdf|9",
+            "02_paracetamol_pediatric_review.pdf|2",
+            "02_paracetamol_pediatric_review.pdf|6"
+          ],
+          "top1_key": "02_paracetamol_pediatric_review.pdf|2"
+        },
+        "en": {
+          "top1_drug": true,
+          "drug_hit_at_k": true,
+          "dose_pattern_at_k": true,
+          "keys": [
+            "01_ibuprofen_children_evidence_review.pdf|14",
+            "01_pediatric_pain_paracetamol.pdf|5",
+            "02_paracetamol_pediatric_review.pdf|2",
+            "02_paracetamol_pediatric_review.pdf|6",
+            "02_pediatric_pain_ibuprofen.pdf|6"
+          ],
+          "top1_key": "02_paracetamol_pediatric_review.pdf|2"
+        },
+        "jaccard": 0.6666666666666666,
+        "en_top1_in_tr_topk": true
+      },
+      {
+        "drug": "paracetamol",
+        "tr": {
+          "top1_drug": true,
+          "drug_hit_at_k": true,
+          "dose_pattern_at_k": false,
           "keys": [
             "01_ibuprofen_children_evidence_review.pdf|17",
-            "01_pediatric_pain_paracetamol.pdf|10",
             "01_pediatric_pain_paracetamol.pdf|14",
-            "02_paracetamol_pediatric_review.pdf|5",
-            "02_paracetamol_pediatric_review.pdf|7"
+            "01_pediatric_pain_paracetamol.pdf|17",
+            "02_paracetamol_pediatric_review.pdf|5"
           ],
           "top1_key": "02_paracetamol_pediatric_review.pdf|5"
         },
@@ -776,100 +778,100 @@
             "01_ibuprofen_children_evidence_review.pdf|17",
             "01_pediatric_pain_paracetamol.pdf|15",
             "02_paracetamol_pediatric_review.pdf|1",
-            "02_paracetamol_pediatric_review.pdf|16"
+            "02_paracetamol_pediatric_review.pdf|7"
           ],
-          "top1_key": "01_ibuprofen_children_evidence_review.pdf|17"
+          "top1_key": "02_paracetamol_pediatric_review.pdf|1"
         },
-        "jaccard": 0.1111111111111111,
-        "en_top1_in_tr_topk": true
+        "jaccard": 0.125,
+        "en_top1_in_tr_topk": false
       },
       {
         "drug": "ibuprofen",
         "tr": {
-          "top1_drug": false,
+          "top1_drug": true,
           "drug_hit_at_k": true,
           "dose_pattern_at_k": true,
           "keys": [
             "01_ibuprofen_children_evidence_review.pdf|14",
-            "01_ibuprofen_children_evidence_review.pdf|3",
-            "01_pediatric_pain_paracetamol.pdf|11",
+            "01_ibuprofen_children_evidence_review.pdf|7",
+            "01_pediatric_pain_paracetamol.pdf|15",
+            "02_pediatric_pain_ibuprofen.pdf|6"
+          ],
+          "top1_key": "01_ibuprofen_children_evidence_review.pdf|7"
+        },
+        "en": {
+          "top1_drug": true,
+          "drug_hit_at_k": true,
+          "dose_pattern_at_k": true,
+          "keys": [
+            "01_ibuprofen_children_evidence_review.pdf|14",
+            "01_ibuprofen_children_evidence_review.pdf|7",
+            "01_pediatric_pain_paracetamol.pdf|15",
             "02_pediatric_pain_ibuprofen.pdf|6"
           ],
           "top1_key": "02_pediatric_pain_ibuprofen.pdf|6"
         },
-        "en": {
-          "top1_drug": true,
-          "drug_hit_at_k": true,
-          "dose_pattern_at_k": true,
-          "keys": [
-            "01_ibuprofen_children_evidence_review.pdf|14",
-            "01_pediatric_pain_paracetamol.pdf|11",
-            "02_pediatric_pain_ibuprofen.pdf|6"
-          ],
-          "top1_key": "01_ibuprofen_children_evidence_review.pdf|14"
-        },
-        "jaccard": 0.75,
-        "en_top1_in_tr_topk": true
-      },
-      {
-        "drug": "ibuprofen",
-        "tr": {
-          "top1_drug": true,
-          "drug_hit_at_k": true,
-          "dose_pattern_at_k": true,
-          "keys": [
-            "01_ibuprofen_children_evidence_review.pdf|14",
-            "01_ibuprofen_children_evidence_review.pdf|3",
-            "01_pediatric_pain_paracetamol.pdf|11",
-            "02_amoxicillin_otitis_media.pdf|5",
-            "02_pediatric_pain_ibuprofen.pdf|6"
-          ],
-          "top1_key": "01_ibuprofen_children_evidence_review.pdf|14"
-        },
-        "en": {
-          "top1_drug": true,
-          "drug_hit_at_k": true,
-          "dose_pattern_at_k": true,
-          "keys": [
-            "01_ibuprofen_children_evidence_review.pdf|14",
-            "01_ibuprofen_children_evidence_review.pdf|3",
-            "02_amoxicillin_otitis_media.pdf|5",
-            "02_pediatric_pain_ibuprofen.pdf|6"
-          ],
-          "top1_key": "01_ibuprofen_children_evidence_review.pdf|14"
-        },
-        "jaccard": 0.8,
-        "en_top1_in_tr_topk": true
-      },
-      {
-        "drug": "ibuprofen",
-        "tr": {
-          "top1_drug": true,
-          "drug_hit_at_k": true,
-          "dose_pattern_at_k": false,
-          "keys": [
-            "01_ibuprofen_children_evidence_review.pdf|1",
-            "01_ibuprofen_children_evidence_review.pdf|14",
-            "01_pediatric_pain_paracetamol.pdf|5",
-            "02_paracetamol_pediatric_review.pdf|19",
-            "02_pediatric_pain_ibuprofen.pdf|10"
-          ],
-          "top1_key": "01_ibuprofen_children_evidence_review.pdf|1"
-        },
-        "en": {
-          "top1_drug": true,
-          "drug_hit_at_k": true,
-          "dose_pattern_at_k": false,
-          "keys": [
-            "01_ibuprofen_children_evidence_review.pdf|1",
-            "01_ibuprofen_children_evidence_review.pdf|14",
-            "01_pediatric_pain_paracetamol.pdf|5",
-            "02_paracetamol_pediatric_review.pdf|19",
-            "02_pediatric_pain_ibuprofen.pdf|10"
-          ],
-          "top1_key": "01_ibuprofen_children_evidence_review.pdf|1"
-        },
         "jaccard": 1.0,
+        "en_top1_in_tr_topk": true
+      },
+      {
+        "drug": "ibuprofen",
+        "tr": {
+          "top1_drug": true,
+          "drug_hit_at_k": true,
+          "dose_pattern_at_k": true,
+          "keys": [
+            "01_ibuprofen_children_evidence_review.pdf|14",
+            "01_ibuprofen_children_evidence_review.pdf|5",
+            "02_amoxicillin_otitis_media.pdf|5",
+            "02_pediatric_pain_ibuprofen.pdf|6"
+          ],
+          "top1_key": "01_ibuprofen_children_evidence_review.pdf|14"
+        },
+        "en": {
+          "top1_drug": true,
+          "drug_hit_at_k": true,
+          "dose_pattern_at_k": true,
+          "keys": [
+            "01_ibuprofen_children_evidence_review.pdf|14",
+            "01_ibuprofen_children_evidence_review.pdf|5",
+            "02_paracetamol_pediatric_review.pdf|12",
+            "02_pediatric_pain_ibuprofen.pdf|6"
+          ],
+          "top1_key": "01_ibuprofen_children_evidence_review.pdf|5"
+        },
+        "jaccard": 0.6,
+        "en_top1_in_tr_topk": true
+      },
+      {
+        "drug": "ibuprofen",
+        "tr": {
+          "top1_drug": true,
+          "drug_hit_at_k": true,
+          "dose_pattern_at_k": false,
+          "keys": [
+            "01_ibuprofen_children_evidence_review.pdf|1",
+            "01_ibuprofen_children_evidence_review.pdf|14",
+            "01_pediatric_pain_paracetamol.pdf|16",
+            "01_pediatric_pain_paracetamol.pdf|5",
+            "02_paracetamol_pediatric_review.pdf|19"
+          ],
+          "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
+        },
+        "en": {
+          "top1_drug": true,
+          "drug_hit_at_k": true,
+          "dose_pattern_at_k": false,
+          "keys": [
+            "01_ibuprofen_children_evidence_review.pdf|1",
+            "01_ibuprofen_children_evidence_review.pdf|3",
+            "01_pediatric_pain_paracetamol.pdf|16",
+            "01_pediatric_pain_paracetamol.pdf|5",
+            "02_paracetamol_pediatric_review.pdf|19"
+          ],
+          "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
+        },
+        "jaccard": 0.6666666666666666,
         "en_top1_in_tr_topk": true
       },
       {
@@ -881,9 +883,10 @@
           "keys": [
             "01_amoxicillin_pediatric_CAP.pdf|8",
             "01_ibuprofen_children_evidence_review.pdf|12",
+            "02_amoxicillin_otitis_media.pdf|13",
             "02_amoxicillin_otitis_media.pdf|6"
           ],
-          "top1_key": "02_amoxicillin_otitis_media.pdf|6"
+          "top1_key": "01_amoxicillin_pediatric_CAP.pdf|8"
         },
         "en": {
           "top1_drug": true,
@@ -896,9 +899,9 @@
             "02_amoxicillin_otitis_media.pdf|5",
             "02_amoxicillin_otitis_media.pdf|6"
           ],
-          "top1_key": "02_amoxicillin_otitis_media.pdf|6"
+          "top1_key": "01_amoxicillin_pediatric_CAP.pdf|8"
         },
-        "jaccard": 0.6,
+        "jaccard": 0.5,
         "en_top1_in_tr_topk": true
       },
       {
@@ -908,9 +911,11 @@
           "drug_hit_at_k": true,
           "dose_pattern_at_k": false,
           "keys": [
+            "01_amoxicillin_pediatric_CAP.pdf|5",
             "01_amoxicillin_pediatric_CAP.pdf|6",
             "01_ibuprofen_children_evidence_review.pdf|12",
-            "02_amoxicillin_otitis_media.pdf|13"
+            "02_amoxicillin_otitis_media.pdf|13",
+            "02_amoxicillin_otitis_media.pdf|14"
           ],
           "top1_key": "02_amoxicillin_otitis_media.pdf|13"
         },
@@ -927,7 +932,7 @@
           ],
           "top1_key": "02_amoxicillin_otitis_media.pdf|6"
         },
-        "jaccard": 0.6,
+        "jaccard": 0.6666666666666666,
         "en_top1_in_tr_topk": false
       },
       {
@@ -937,11 +942,12 @@
           "drug_hit_at_k": true,
           "dose_pattern_at_k": true,
           "keys": [
+            "01_amoxicillin_pediatric_CAP.pdf|5",
             "01_amoxicillin_pediatric_CAP.pdf|6",
             "01_ibuprofen_children_evidence_review.pdf|12",
             "02_amoxicillin_otitis_media.pdf|5"
           ],
-          "top1_key": "02_amoxicillin_otitis_media.pdf|5"
+          "top1_key": "01_amoxicillin_pediatric_CAP.pdf|6"
         },
         "en": {
           "top1_drug": true,
@@ -955,12 +961,39 @@
           ],
           "top1_key": "02_amoxicillin_otitis_media.pdf|5"
         },
-        "jaccard": 0.75,
+        "jaccard": 1.0,
         "en_top1_in_tr_topk": true
       }
     ]
   },
   "labeled_test": {
+    "n_total": 20,
+    "n_scored": 18,
+    "n_unscored": 2,
+    "language_counts": {
+      "tr": {
+        "total": 11,
+        "scored": 10
+      },
+      "en": {
+        "total": 9,
+        "scored": 8
+      }
+    },
+    "hit_at_k": 1.0,
+    "mrr": 0.662037037037037,
+    "unscored": [
+      {
+        "question": "RAG hallucination risk healthcare?",
+        "lang": "en",
+        "reason": "expected_pmcid etiketi yok; retrieval metrikleri puanlanamaz"
+      },
+      {
+        "question": "Sağlıkta RAG halüsinasyon riski?",
+        "lang": "tr",
+        "reason": "expected_pmcid etiketi yok; retrieval metrikleri puanlanamaz"
+      }
+    ],
     "results": [
       {
         "question": "Parasetamol çocuklarda kaç mg/kg?",
@@ -969,7 +1002,7 @@
         "hit_at_k": true,
         "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC4676765",
-        "top1_score": 0.8423193097114563
+        "top1_score": 0.8720146417617798
       },
       {
         "question": "Parasetamol günlük maksimum doz nedir?",
@@ -978,7 +1011,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC4676765",
-        "top1_score": 0.8178845047950745
+        "top1_score": 0.8435136675834656
       },
       {
         "question": "Parasetamol ateş için ne sıklıkla verilir?",
@@ -987,25 +1020,25 @@
         "hit_at_k": true,
         "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC4676765",
-        "top1_score": 0.6990165710449219
+        "top1_score": 0.6931847333908081
       },
       {
         "question": "İbuprofen pediatrik dozu mg/kg?",
         "lang": "tr",
         "expected_pmcid": "PMC5529476",
         "hit_at_k": true,
-        "mrr": 0.3333333333333333,
+        "mrr": 0.25,
         "top1_pmcid": "PMC10378137",
-        "top1_score": 0.761037290096283
+        "top1_score": 0.7579699754714966
       },
       {
         "question": "İbuprofen kaç saatte bir verilir?",
         "lang": "tr",
         "expected_pmcid": "PMC10378137",
         "hit_at_k": true,
-        "mrr": 0.25,
+        "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC5529476",
-        "top1_score": 0.6824244260787964
+        "top1_score": 0.689887523651123
       },
       {
         "question": "İbuprofen yan etkileri nelerdir?",
@@ -1014,7 +1047,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC5529476",
-        "top1_score": 0.7849103212356567
+        "top1_score": 0.769426167011261
       },
       {
         "question": "İbuprofen dehidratasyonda kontrendike mi?",
@@ -1023,16 +1056,16 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC5529476",
-        "top1_score": 0.7491079568862915
+        "top1_score": 0.709786057472229
       },
       {
         "question": "Amoksisilin pnömoni dozu nedir?",
         "lang": "tr",
         "expected_pmcid": "PMC10950989",
         "hit_at_k": true,
-        "mrr": 0.25,
+        "mrr": 0.16666666666666666,
         "top1_pmcid": "PMC3410229",
-        "top1_score": 0.5748480558395386
+        "top1_score": 0.5165275931358337
       },
       {
         "question": "Amoksisilin otitis media dozu?",
@@ -1041,16 +1074,16 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC3410229",
-        "top1_score": 0.6533345580101013
+        "top1_score": 0.6236886978149414
       },
       {
         "question": "Amoksisilin günde kaç kez verilir?",
         "lang": "tr",
         "expected_pmcid": "PMC10950989",
         "hit_at_k": true,
-        "mrr": 0.5,
-        "top1_pmcid": "PMC3410229",
-        "top1_score": 0.6865153312683105
+        "mrr": 1.0,
+        "top1_pmcid": "PMC10950989",
+        "top1_score": 0.6852381825447083
       },
       {
         "question": "What is the pediatric paracetamol dose mg/kg?",
@@ -1059,7 +1092,7 @@
         "hit_at_k": true,
         "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC4676765",
-        "top1_score": 0.844506561756134
+        "top1_score": 0.8695573806762695
       },
       {
         "question": "Paracetamol maximum daily dose children?",
@@ -1068,16 +1101,16 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC4676765",
-        "top1_score": 0.8632342219352722
+        "top1_score": 0.86700439453125
       },
       {
         "question": "Ibuprofen pediatric dosing mg/kg?",
         "lang": "en",
         "expected_pmcid": "PMC5529476",
         "hit_at_k": true,
-        "mrr": 0.3333333333333333,
+        "mrr": 0.5,
         "top1_pmcid": "PMC10378137",
-        "top1_score": 0.7785030603408813
+        "top1_score": 0.7834206819534302
       },
       {
         "question": "Ibuprofen dosing interval children?",
@@ -1086,7 +1119,7 @@
         "hit_at_k": true,
         "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC5529476",
-        "top1_score": 0.7799266576766968
+        "top1_score": 0.7647184133529663
       },
       {
         "question": "Ibuprofen adverse effects pediatric?",
@@ -1095,7 +1128,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC5529476",
-        "top1_score": 0.822107195854187
+        "top1_score": 0.8058140277862549
       },
       {
         "question": "Amoxicillin CAP dose children?",
@@ -1104,7 +1137,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC10950989",
-        "top1_score": 0.779844343662262
+        "top1_score": 0.7707226276397705
       },
       {
         "question": "Amoxicillin AOM dosing?",
@@ -1113,16 +1146,16 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC3410229",
-        "top1_score": 0.747414767742157
+        "top1_score": 0.7354151606559753
       },
       {
         "question": "Amoxicillin twice daily dosing?",
         "lang": "en",
         "expected_pmcid": "PMC10950989",
         "hit_at_k": true,
-        "mrr": 0.5,
+        "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC3410229",
-        "top1_score": 0.7993775606155396
+        "top1_score": 0.7731797695159912
       },
       {
         "question": "RAG hallucination risk healthcare?",
@@ -1130,8 +1163,8 @@
         "expected_pmcid": null,
         "hit_at_k": null,
         "mrr": 0.0,
-        "top1_pmcid": "PMC10378137",
-        "top1_score": 0.44737106561660767
+        "top1_pmcid": "PMC10459115",
+        "top1_score": 0.44273704290390015
       },
       {
         "question": "Sağlıkta RAG halüsinasyon riski?",
@@ -1139,22 +1172,179 @@
         "expected_pmcid": null,
         "hit_at_k": null,
         "mrr": 0.0,
-        "top1_pmcid": "PMC10950989",
-        "top1_score": 0.5631322264671326
+        "top1_pmcid": "PMC3410229",
+        "top1_score": 0.5951820015907288
       }
     ],
     "tr_hit": 1.0,
     "en_hit": 1.0,
-    "tr_mrr": 0.6,
+    "tr_mrr": 0.6416666666666667,
     "en_mrr": 0.6875
   },
   "faithfulness": {
-    "total": 0,
-    "faithful": 0,
-    "rate": 0,
-    "details": [],
-    "skipped": true,
-    "reason": "--eval çevrimdışı modu"
+    "total": 66,
+    "faithful": 66,
+    "rate": 1.0,
+    "details": [
+      {
+        "drug": "paracetamol",
+        "w": 10,
+        "age": 12,
+        "n_vals": 5,
+        "faithful": 5,
+        "bad": []
+      },
+      {
+        "drug": "paracetamol",
+        "w": 15,
+        "age": 36,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "paracetamol",
+        "w": 20,
+        "age": 60,
+        "n_vals": 6,
+        "faithful": 6,
+        "bad": []
+      },
+      {
+        "drug": "paracetamol",
+        "w": 25,
+        "age": 84,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "paracetamol",
+        "w": 30,
+        "age": 108,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "paracetamol",
+        "w": 40,
+        "age": 120,
+        "error": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This mo"
+      },
+      {
+        "drug": "paracetamol",
+        "w": 50,
+        "age": 156,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "ibuprofen",
+        "w": 8,
+        "age": 6,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "ibuprofen",
+        "w": 12,
+        "age": 24,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "ibuprofen",
+        "w": 20,
+        "age": 60,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "ibuprofen",
+        "w": 25,
+        "age": 96,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "ibuprofen",
+        "w": 35,
+        "age": 132,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "ibuprofen",
+        "w": 45,
+        "age": 156,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "ibuprofen",
+        "w": 60,
+        "age": 180,
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
+      },
+      {
+        "drug": "amoxicillin",
+        "w": 12,
+        "age": 36,
+        "n_vals": 4,
+        "faithful": 4,
+        "bad": []
+      },
+      {
+        "drug": "amoxicillin",
+        "w": 18,
+        "age": 48,
+        "n_vals": 4,
+        "faithful": 4,
+        "bad": []
+      },
+      {
+        "drug": "amoxicillin",
+        "w": 25,
+        "age": 84,
+        "n_vals": 4,
+        "faithful": 4,
+        "bad": []
+      },
+      {
+        "drug": "amoxicillin",
+        "w": 50,
+        "age": 180,
+        "n_vals": 2,
+        "faithful": 2,
+        "bad": []
+      },
+      {
+        "drug": "amoxicillin",
+        "w": 16,
+        "age": 36,
+        "n_vals": 4,
+        "faithful": 4,
+        "bad": []
+      },
+      {
+        "drug": "amoxicillin",
+        "w": 20,
+        "age": 60,
+        "n_vals": 4,
+        "faithful": 4,
+        "bad": []
+      }
+    ]
   },
   "exposure_guardrail": {
     "TP": 17,
@@ -1168,13 +1358,224 @@
   "intent": {
     "n": 36,
     "guard_acc": 1.0,
-    "guard_wrong": [],
-    "gemini_n": 0,
-    "gemini_raw_acc": null,
-    "gemini_acc": null,
-    "confusion": {},
+    "gemini_n": 17,
+    "gemini_raw_acc": 1.0,
+    "gemini_acc": 1.0,
+    "confusion": {
+      "research->research": 7,
+      "dose->dose": 10
+    },
     "wrong": [],
-    "skipped": true
+    "diagnostics": [
+      {
+        "case_number": 1,
+        "expected_intent": "research",
+        "raw_intent": "research",
+        "final_intent": "research",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 2,
+        "expected_intent": "research",
+        "raw_intent": "research",
+        "final_intent": "research",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 3,
+        "expected_intent": "research",
+        "raw_intent": "research",
+        "final_intent": "research",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 4,
+        "expected_intent": "research",
+        "raw_intent": "research",
+        "final_intent": "research",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 5,
+        "expected_intent": "research",
+        "raw_intent": "research",
+        "final_intent": "research",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 6,
+        "expected_intent": "research",
+        "raw_intent": "research",
+        "final_intent": "research",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 7,
+        "expected_intent": "dose",
+        "raw_intent": "dose",
+        "final_intent": "dose",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 8,
+        "expected_intent": "dose",
+        "raw_intent": "dose",
+        "final_intent": "dose",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 9,
+        "expected_intent": "dose",
+        "raw_intent": "dose",
+        "final_intent": "dose",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 10,
+        "expected_intent": "dose",
+        "raw_intent": "dose",
+        "final_intent": "dose",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 11,
+        "expected_intent": "dose",
+        "raw_intent": "dose",
+        "final_intent": "dose",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 12,
+        "expected_intent": "dose",
+        "raw_intent": "dose",
+        "final_intent": "dose",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 13,
+        "expected_intent": "dose",
+        "raw_intent": "dose",
+        "final_intent": "dose",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 14,
+        "expected_intent": "dose",
+        "raw_intent": "dose",
+        "final_intent": "dose",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 15,
+        "expected_intent": "dose",
+        "raw_intent": "dose",
+        "final_intent": "dose",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 16,
+        "expected_intent": "dose",
+        "raw_intent": "dose",
+        "final_intent": "dose",
+        "error_category": null,
+        "model_name": "gemini-3.5-flash-lite",
+        "models_tried": [
+          "gemini-3.5-flash-lite"
+        ],
+        "success": true
+      },
+      {
+        "case_number": 17,
+        "expected_intent": "research",
+        "raw_intent": "research",
+        "final_intent": "research",
+        "error_category": null,
+        "model_name": "gemini-3.8-flash",
+        "models_tried": [
+          "gemini-3.5-flash-lite",
+          "gemini-3.5-flash-lite",
+          "gemini-3.5-flash-lite",
+          "gemini-2.5-flash",
+          "gemini-3.8-flash"
+        ],
+        "success": true
+      }
+    ]
   },
   "exposure_rule_tests": {
     "calibration": {
@@ -1212,9 +1613,17 @@
     }
   },
   "gemini_intent_test": {
-    "skipped": true
+    "n": 36,
+    "tested_n": 17,
+    "raw_accuracy": 1.0,
+    "final_accuracy": 1.0,
+    "confusion": {
+      "research->research": 7,
+      "dose->dose": 10
+    },
+    "wrong": []
   },
-  "independent_validation": {
+  "automated_reference_comparison": {
     "ok": 8,
     "fail": 0,
     "rate": 1.0,
@@ -1315,9 +1724,14 @@
           3000.0
         ]
       ]
-    ]
+    ],
+    "expert_review": "not_performed",
+    "note": "Bu otomatik karşılaştırma hekim/eczacı onayı veya klinik doğrulama değildir."
   },
   "threshold_calibration": {
+    "n_total": 20,
+    "n_scored": 18,
+    "n_unscored": 2,
     "thresholds": [
       [
         0.1,
@@ -1420,6 +1834,3719 @@
           "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/TTCKOnaylKTLARGOPEN_a12f4e3f-aae5-4eca-9fe4-bbaa8cb84fd0.pdf"
         ]
       ]
+    }
+  },
+  "titck_product_evidence": {
+    "records": [
+      {
+        "product": "PAROL 120 mg/5 mL oral süspansiyon",
+        "active_ingredient": "parasetamol",
+        "pdf_url": "https://www.titck.gov.tr/storage/Archive/2020/kubKtAttachments/T%C4%B0TCK%20Onayl%C4%B1%20K%C3%9CB%20PAROL%20S%C3%9CSP.pdf_1d169fe5-a9ee-4b4e-a410-5ccce71f436a.pdf",
+        "pdf_page": 1,
+        "age_weight_limit": "Bu KÜB: 6 yaş ve üzeri için önerilmemektedir; >30 kg üst sınırlar ayrıca belirtilmiştir.",
+        "single_dose": "10–15 mg/kg/doz; >30 kg tek doz en çok 500 mg",
+        "daily_maximum": "60 mg/kg/gün; >30 kg en çok 2 g/gün",
+        "interval": "6 saatte bir; minimum 4 saat; en çok 4 doz/gün",
+        "verified": true,
+        "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 1"
+      },
+      {
+        "product": "PARASETAMOL 120 mg/5 mL pediatrik oral çözelti",
+        "active_ingredient": "parasetamol",
+        "pdf_url": "https://titck.gov.tr/storage/kubKtAttachments/QtBnAQcKx4hfA.pdf",
+        "pdf_page": 1,
+        "age_weight_limit": "2 ay altı kullanılmamalı; <3 ay için yalnızca 2. ay aşı sonrası ateş istisnası metinde yer alıyor.",
+        "single_dose": "Sabit yaş/ölçek tablosu; mg/kg tek doz aralığı ayrıca belirtilmemiş",
+        "daily_maximum": "60 mg/kg/gün",
+        "interval": "En az 4 saat; günde en çok 4 tekrar",
+        "verified": true,
+        "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 1"
+      },
+      {
+        "product": "DUFEN 100 mg/5 mL süspansiyon",
+        "active_ingredient": "ibuprofen",
+        "pdf_url": "https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/dufenyaynlanacakkB_81654053-8360-4a62-812a-98ee4b33bf8a.pdf",
+        "pdf_page": 2,
+        "age_weight_limit": "6 ay–1 yaş: 7 kg’dan ağır olma koşulu; yaş tablosu Bölüm 4.2’de",
+        "single_dose": "KÜB yaş/ölçek tablosu veriyor; mg/kg tek doz değeri belirtilmemiş",
+        "daily_maximum": "20–30 mg/kg/gün (juvenil romatoid artrit için ayrı 40 mg/kg/gün ifadesi var)",
+        "interval": "6 saatte bir, günde en çok 4 kez",
+        "verified": true,
+        "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 2"
+      },
+      {
+        "product": "KİDYFEN 100 mg/5 mL pediatrik süspansiyon",
+        "active_ingredient": "ibuprofen",
+        "pdf_url": "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/KIDYFEN100MG5MLPEDATRKSSPANSYONKB_c8e02986-24a3-4277-981b-ca962874dc87.pdf",
+        "pdf_page": 2,
+        "age_weight_limit": "6 ay ve üzeri; 7 kg’dan az çocuklarda önerilmemektedir",
+        "single_dose": "KÜB yaş/ölçek tablosu veriyor; mg/kg tek doz değeri belirtilmemiş",
+        "daily_maximum": "20–30 mg/kg/gün",
+        "interval": "6 saatte bir, günde en çok 4 kez",
+        "verified": true,
+        "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 2"
+      },
+      {
+        "product": "İBU-FORT",
+        "active_ingredient": "ibuprofen",
+        "pdf_url": "https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/TITCKIBUFORTUYGUNKUB_3d3f9adc-7893-4514-a173-d5634f8c1a1a.pdf",
+        "pdf_page": null,
+        "age_weight_limit": null,
+        "single_dose": null,
+        "daily_maximum": null,
+        "interval": null,
+        "verified": false,
+        "verification": "Bu çalışma sırasında resmi PDF sayfası ve alanları doğrulanamadı; değer çıkarılmadı."
+      },
+      {
+        "product": "LARGOPEN 1 g tablet KÜB",
+        "active_ingredient": "amoksisilin",
+        "pdf_url": "https://www.titck.gov.tr/storage/Archive/2023/kubKtAttachments/Largopen1gKB_5c280aea-d84c-4463-a1e1-b5da82e929af.pdf",
+        "pdf_page": 3,
+        "age_weight_limit": "<40 kg çocuk dozu; ≥40 kg erişkin dozu; <6 ay için süspansiyon önerilir",
+        "single_dose": "Kaynak mg/kg/gün dozlarını verir; tek doz mg/kg belirtilmemiş",
+        "daily_maximum": "Çoğu listelenen endikasyon 20–90 mg/kg/gün; tonsillit/farenjit 40–90; endikasyona göre farklı",
+        "interval": "Üst sınırda günde iki doz rejimi dikkate alınabilir; tüm rejimler için ortak aralık belirtilmemiş",
+        "verified": true,
+        "verification": "TİTCK resmi PDF, Bölüm 4.2, basılı sayfa 3"
+      },
+      {
+        "product": "LARGOPEN 2021 KÜB (mevcut kaynak listesi)",
+        "active_ingredient": "amoksisilin",
+        "pdf_url": "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/TTCKOnaylKTLARGOPEN_a12f4e3f-aae5-4eca-9fe4-bbaa8cb84fd0.pdf",
+        "pdf_page": null,
+        "age_weight_limit": null,
+        "single_dose": null,
+        "daily_maximum": null,
+        "interval": null,
+        "verified": false,
+        "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; ürün bilgisi LARGOPEN 1 g KÜB kaydıyla birleştirilmedi."
+      },
+      {
+        "product": "Amoksisilin KÜB (FaNKXVmPEmhj9.pdf; mevcut kaynak listesi)",
+        "active_ingredient": "amoksisilin",
+        "pdf_url": "https://titck.gov.tr/storage/kubKtAttachments/FaNKXVmPEmhj9.pdf",
+        "pdf_page": null,
+        "age_weight_limit": null,
+        "single_dose": null,
+        "daily_maximum": null,
+        "interval": null,
+        "verified": false,
+        "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; değer çıkarılmadı."
+      },
+      {
+        "product": "LARGOPEN KÜB (2022; mevcut kaynak listesi)",
+        "active_ingredient": "amoksisilin",
+        "pdf_url": "https://titck.gov.tr/storage/Archive/2022/kubKtAttachments/250KB_a99afe7e-f3bd-4470-b86e-72d2e0210099.pdf",
+        "pdf_page": null,
+        "age_weight_limit": null,
+        "single_dose": null,
+        "daily_maximum": null,
+        "interval": null,
+        "verified": false,
+        "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; diğer LARGOPEN ürün kaydıyla birleştirilmedi."
+      },
+      {
+        "product": "Parasetamol KÜB (8–10 mg/kg iddiası; mevcut kaynak listesi)",
+        "active_ingredient": "parasetamol",
+        "pdf_url": "https://titck.gov.tr/storage/kubKtAttachments/2863403724689.pdf",
+        "pdf_page": null,
+        "age_weight_limit": null,
+        "single_dose": null,
+        "daily_maximum": null,
+        "interval": null,
+        "verified": false,
+        "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; 8–10 mg/kg ve <4 kg iddiaları doğrulanmış alanlara taşınmadı."
+      }
+    ],
+    "verified_count": 5,
+    "unverified_count": 5,
+    "clinical_expert_review_required": true,
+    "review_scope": [
+      "ürün ve formülasyon eşleşmesi",
+      "yaş/kilo kapsamı",
+      "endikasyona özgü doz ve maksimumlar",
+      "uygulama aralığı",
+      "güncel KÜB sürümü ve klinik uygulamaya uygunluk"
+    ],
+    "note": "Otomatik test veya PDF metin eşlemesi bağımsız hekim/eczacı onayı değildir."
+  },
+  "evaluation_runs": {
+    "offline_eval": {
+      "run_type": "offline_eval",
+      "generated_at_utc": "2026-12-22T21:44:18.245970+00:00",
+      "external_exposure": {
+        "teacher": {
+          "n": 6,
+          "positives": 6,
+          "negatives": 0,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "sensitivity": 1.0,
+          "specificity": null,
+          "missed": []
+        },
+        "new_external": {
+          "n": 23,
+          "positives": 15,
+          "negatives": 8,
+          "tp": 15,
+          "fp": 0,
+          "fn": 0,
+          "tn": 8,
+          "sensitivity": 1.0,
+          "specificity": 1.0,
+          "missed": []
+        }
+      },
+      "research_index": {
+        "n_chunks": 1827,
+        "hit_at_k": 1.0,
+        "rows": [
+          {
+            "question": "How can hallucinations in healthcare AI be mitigated?",
+            "expected": "Mitigating",
+            "n_hits": 5,
+            "hit": true
+          },
+          {
+            "question": "Which factors contribute to medication errors with computerized order entry in pediatrics?",
+            "expected": "Factors",
+            "n_hits": 5,
+            "hit": true
+          },
+          {
+            "question": "Prompt engineering for medication dose calculation with large language models",
+            "expected": "Prompt",
+            "n_hits": 5,
+            "hit": true
+          },
+          {
+            "question": "Büyük dil modelleri ilaç incelemesi ve uzlaştırmasında kullanılabilir mi?",
+            "expected": "Unlocking",
+            "n_hits": 5,
+            "hit": true
+          },
+          {
+            "question": "Tıpta RAG uygulamalarının teknik ve etik boyutları nelerdir?",
+            "expected": "Retrieval-augmented",
+            "n_hits": 5,
+            "hit": true
+          }
+        ]
+      },
+      "research_evidence_gate_tests": {
+        "command": "python -m unittest -v test_research_evidence",
+        "exit_code": 0,
+        "passed": true,
+        "tests_run": 11,
+        "failures": null,
+        "output": "======================================================================\nETİKETLİ TEST SETİ SONUÇLARI\n======================================================================\nTürkçe: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\nİngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.014s\n\nOK"
+      },
+      "dose": {
+        "total": 19,
+        "passed": 19,
+        "failed": 0,
+        "error_types": {},
+        "details": [
+          {
+            "id": "P-01",
+            "desc": "Parasetamol 20 kg, 60 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "P-02",
+            "desc": "Parasetamol 10 kg, 12 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "P-03",
+            "desc": "Parasetamol 40 kg, 120 ay (30 kg üstü KÜB tavanı)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "I-01",
+            "desc": "İbuprofen 25 kg, 96 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "I-02",
+            "desc": "İbuprofen 12 kg, 24 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "I-03",
+            "desc": "İbuprofen 6 kg, 4 ay (KÜB 6 ay/7 kg altı uyarısı)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "I-04",
+            "desc": "İbuprofen 60 kg (40 kg üstü tavan)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "I-05",
+            "desc": "İbuprofen 80 kg (40 kg üstü tavan)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-01",
+            "desc": "Amoksisilin CAP 18 kg, 48 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-02",
+            "desc": "Amoksisilin CAP 50 kg, 180 ay (3000 mg tavan + KÜB 40 kg uyarısı)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-03",
+            "desc": "Amoksisilin AOM 16 kg, 36 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-04",
+            "desc": "Amoksisilin AOM 50 kg (40 kg üstü tavan)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-05",
+            "desc": "Amoksisilin AOM 39 kg (3000 mg tavan)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-06",
+            "desc": "Amoksisilin CAP 40 kg (tek doz x2 <= 3000 mg)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "B-01",
+            "desc": "2 aylık bebek (3 ay altı)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "B-02",
+            "desc": "216 ay (18 yaş) sınırı",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "B-03",
+            "desc": "Kilo 0",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "B-04",
+            "desc": "Amoksisilin endikasyonsuz",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "B-05",
+            "desc": "Desteklenmeyen ilaç",
+            "pass": true,
+            "problems": []
+          }
+        ]
+      },
+      "overdose": {
+        "total": 21,
+        "TP": 12,
+        "FP": 0,
+        "FN": 0,
+        "TN": 9,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "details": [
+          {
+            "id": "O-01",
+            "desc": "Parasetamol 20 kg, 300 mg x4 (güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-02",
+            "desc": "Parasetamol 20 kg, 300 mg x5 (günlük aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_PMC",
+              "FREQ_TITCK"
+            ]
+          },
+          {
+            "id": "O-03",
+            "desc": "Parasetamol 20 kg, 400 mg x1 (tek doz aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_PMC"
+            ]
+          },
+          {
+            "id": "O-04",
+            "desc": "Parasetamol 40 kg, 600 mg x4 (KÜB 500 mg/2 g aşımı)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_TITCK",
+              "DAILY_TITCK"
+            ]
+          },
+          {
+            "id": "O-05",
+            "desc": "Parasetamol 40 kg, 500 mg x4 (KÜB sınırında, güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-06",
+            "desc": "İbuprofen 25 kg, 250 mg x3 (güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-07",
+            "desc": "İbuprofen 25 kg, 250 mg x4 (günlük aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_PMC"
+            ]
+          },
+          {
+            "id": "O-08",
+            "desc": "İbuprofen 25 kg, 300 mg x2 (tek doz aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_PMC"
+            ]
+          },
+          {
+            "id": "O-09",
+            "desc": "İbuprofen 25 kg, 125 mg x4 (güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-10",
+            "desc": "Amoksisilin CAP 18 kg, 810 mg x2 (sınırda, güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-11",
+            "desc": "Amoksisilin CAP 18 kg, 900 mg x2 (tek doz aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_PMC",
+              "DAILY_TITCK"
+            ]
+          },
+          {
+            "id": "O-12",
+            "desc": "Amoksisilin CAP 50 kg, 1500 mg x3 (3000 mg tavan aşımı)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_ABS_PMC"
+            ]
+          },
+          {
+            "id": "O-13",
+            "desc": "Amoksisilin AOM 16 kg, 720 mg x2 (90 mg/kg/gün sınırı, güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-14",
+            "desc": "Amoksisilin AOM 16 kg, 800 mg x2 (günlük aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_PMC",
+              "DAILY_TITCK"
+            ]
+          },
+          {
+            "id": "O-15",
+            "desc": "İbuprofen 70 kg, 400 mg x3 (sınırda, güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-16",
+            "desc": "İbuprofen 70 kg, 500 mg x3 (tek doz aşımı)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_OVER40"
+            ]
+          },
+          {
+            "id": "O-17",
+            "desc": "İbuprofen 70 kg, 400 mg x4 (günlük aşım)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-18",
+            "desc": "Amoksisilin AOM 50 kg, 1000 mg x3 (sınırda)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-19",
+            "desc": "Amoksisilin AOM 50 kg, 1200 mg x3 (günlük aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_PMC"
+            ]
+          },
+          {
+            "id": "O-20",
+            "desc": "Amoksisilin AOM 39 kg, 1700 mg x2 (3000 mg tavan aşımı)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_PMC"
+            ]
+          },
+          {
+            "id": "O-21",
+            "desc": "Amoksisilin CAP 60 kg, 2400 mg x1 (tek doz aşımı)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_PMC"
+            ]
+          }
+        ]
+      },
+      "validation": {
+        "total": 11,
+        "passed": 11,
+        "failed": 0,
+        "error_types": {},
+        "details": [
+          {
+            "id": "V-01",
+            "desc": "Yıl→ay karışması",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 12.0,
+              "age_months": 24
+            },
+            "warnings": [
+              "Gemini 2 ay çıkardı, metinde 24 ay yazıyor (ay/yıl karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-02",
+            "desc": "Doğru çıkarım (değişiklik olmamalı)",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 7.5,
+              "age_months": 6
+            },
+            "warnings": [],
+            "errors": []
+          },
+          {
+            "id": "V-03",
+            "desc": "Gram→kg karışması",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 4.5,
+              "age_months": 8
+            },
+            "warnings": [
+              "Gemini 4500 kg çıkardı, metinde 4.5 kg yazıyor (g/kg karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-04",
+            "desc": "Kilo 10 kat hatalı",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 15.0,
+              "age_months": 36
+            },
+            "warnings": [
+              "Gemini 150 kg çıkardı, metinde 15 kg yazıyor (g/kg karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-05",
+            "desc": "Kilo yok (hata değil, eksik bilgi)",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": null,
+              "age_months": 60
+            },
+            "warnings": [],
+            "errors": []
+          },
+          {
+            "id": "V-06",
+            "desc": "Mantıksız kilo (400 kg)",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 400.0,
+              "age_months": 120
+            },
+            "warnings": [],
+            "errors": [
+              "Kilo değeri mantıksız: 400 kg (kg/g karışması olabilir)."
+            ]
+          },
+          {
+            "id": "V-07",
+            "desc": "Ondalıklı yaş (1.5 yıl)",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 11.0,
+              "age_months": 18
+            },
+            "warnings": [
+              "Gemini 1 ay çıkardı, metinde 18 ay yazıyor (ay/yıl karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-08",
+            "desc": "Yaş-kilo uyumsuz (uyarı)",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 5.0,
+              "age_months": 120
+            },
+            "warnings": [
+              "120 aylık için 5 kg olağandışı görünüyor (kaba aralık 10-80 kg); girdiyi kontrol edin."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-09",
+            "desc": "Belirsiz iki kilo",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 30.0,
+              "age_months": null
+            },
+            "warnings": [
+              "Metinde birden fazla kilo değeri var: 20 kg, 25 kg"
+            ],
+            "errors": [
+              "Metindeki kilo değerleri belirsiz; lütfen tek bir kilo belirtin."
+            ]
+          },
+          {
+            "id": "V-10",
+            "desc": "Ay→yıl karışması",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 12.0,
+              "age_months": 24
+            },
+            "warnings": [
+              "Gemini 2 ay çıkardı, metinde 24 ay yazıyor (ay/yıl karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-11",
+            "desc": "Gemini yaşı yıl vermiş",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 12.0,
+              "age_months": 36
+            },
+            "warnings": [
+              "Gemini 3 ay çıkardı, metinde 36 ay yazıyor (ay/yıl karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          }
+        ]
+      },
+      "multidrug": {
+        "total": 11,
+        "passed": 11,
+        "failed": 0,
+        "error_types": {},
+        "details": [
+          {
+            "id": "L",
+            "desc": "Parasetamol ve ibuprofen dozu",
+            "pass": true,
+            "expected": [
+              "paracetamol",
+              "ibuprofen"
+            ],
+            "got": [
+              "paracetamol",
+              "ibuprofen"
+            ]
+          },
+          {
+            "id": "L",
+            "desc": "Parol, Pedifen ve amoksisilin kullanıyor",
+            "pass": true,
+            "expected": [
+              "paracetamol",
+              "ibuprofen",
+              "amoxicillin"
+            ],
+            "got": [
+              "paracetamol",
+              "ibuprofen",
+              "amoxicillin"
+            ]
+          },
+          {
+            "id": "L",
+            "desc": "İbuprofenin yan etkileri nelerdir?",
+            "pass": true,
+            "expected": [
+              "ibuprofen"
+            ],
+            "got": [
+              "ibuprofen"
+            ]
+          },
+          {
+            "id": "L",
+            "desc": "Amoksisilinin aşırı dozu ve parasetamolün riskleri",
+            "pass": true,
+            "expected": [
+              "amoxicillin",
+              "paracetamol"
+            ],
+            "got": [
+              "amoxicillin",
+              "paracetamol"
+            ]
+          },
+          {
+            "id": "L",
+            "desc": "azitromisin dozu nedir",
+            "pass": true,
+            "expected": [],
+            "got": []
+          },
+          {
+            "id": "M-01",
+            "desc": "Parasetamol + ibuprofen (20 kg, 60 ay)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "M-02",
+            "desc": "Üç ilaç birlikte (18 kg, 48 ay, CAP)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "M-03",
+            "desc": "Amoksisilin endikasyonsuz, diğeri hesaplanmalı",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "M-04",
+            "desc": "Aynı ilaç iki kez yazıldı (tekrarsız)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "M-05",
+            "desc": "2 aylık bebek, iki ilaç (ikisi de engellenmeli)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "M-06",
+            "desc": "Parasetamol + AOM amoksisilin (40 kg: KÜB erişkin dozu uyarısı)",
+            "pass": true,
+            "problems": []
+          }
+        ]
+      },
+      "embedding": {
+        "summary": {
+          "n_pairs": 9,
+          "top_k": 5,
+          "tr": {
+            "top1_drug": 1.0,
+            "drug_hit_at_k": 1.0,
+            "dose_pattern_at_k": 0.5555555555555556
+          },
+          "en": {
+            "top1_drug": 1.0,
+            "drug_hit_at_k": 1.0,
+            "dose_pattern_at_k": 0.8888888888888888
+          },
+          "mean_jaccard_tr_vs_en": 0.6361111111111111,
+          "en_top1_in_tr_topk_rate": 0.7777777777777778,
+          "ai_corpus": {
+            "n_pairs": 3,
+            "tr_keyword_hit_at_k": 1.0,
+            "en_keyword_hit_at_k": 1.0
+          },
+          "truncation": {
+            "max_seq_length": 128,
+            "n_chunks": 3130,
+            "over_limit": 0,
+            "over_limit_rate": 0.0,
+            "mean_tokens": 98.0,
+            "max_tokens": 113
+          }
+        },
+        "rows": [
+          {
+            "drug": "paracetamol",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "01_pediatric_pain_paracetamol.pdf|6",
+                "02_paracetamol_pediatric_review.pdf|16",
+                "02_paracetamol_pediatric_review.pdf|2"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|2"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "01_pediatric_pain_paracetamol.pdf|6",
+                "02_paracetamol_pediatric_review.pdf|2",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|2"
+            },
+            "jaccard": 0.5,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "paracetamol",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "01_pediatric_pain_paracetamol.pdf|9",
+                "02_paracetamol_pediatric_review.pdf|2",
+                "02_paracetamol_pediatric_review.pdf|6"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|2"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "02_paracetamol_pediatric_review.pdf|2",
+                "02_paracetamol_pediatric_review.pdf|6",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|2"
+            },
+            "jaccard": 0.6666666666666666,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "paracetamol",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": false,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|17",
+                "01_pediatric_pain_paracetamol.pdf|14",
+                "01_pediatric_pain_paracetamol.pdf|17",
+                "02_paracetamol_pediatric_review.pdf|5"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|5"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|15",
+                "01_ibuprofen_children_evidence_review.pdf|17",
+                "01_pediatric_pain_paracetamol.pdf|15",
+                "02_paracetamol_pediatric_review.pdf|1",
+                "02_paracetamol_pediatric_review.pdf|7"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|1"
+            },
+            "jaccard": 0.125,
+            "en_top1_in_tr_topk": false
+          },
+          {
+            "drug": "ibuprofen",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_ibuprofen_children_evidence_review.pdf|7",
+                "01_pediatric_pain_paracetamol.pdf|15",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "01_ibuprofen_children_evidence_review.pdf|7"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_ibuprofen_children_evidence_review.pdf|7",
+                "01_pediatric_pain_paracetamol.pdf|15",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "02_pediatric_pain_ibuprofen.pdf|6"
+            },
+            "jaccard": 1.0,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "ibuprofen",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_ibuprofen_children_evidence_review.pdf|5",
+                "02_amoxicillin_otitis_media.pdf|5",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "01_ibuprofen_children_evidence_review.pdf|14"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_ibuprofen_children_evidence_review.pdf|5",
+                "02_paracetamol_pediatric_review.pdf|12",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "01_ibuprofen_children_evidence_review.pdf|5"
+            },
+            "jaccard": 0.6,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "ibuprofen",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": false,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|1",
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_pediatric_pain_paracetamol.pdf|16",
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "02_paracetamol_pediatric_review.pdf|19"
+              ],
+              "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": false,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|1",
+                "01_ibuprofen_children_evidence_review.pdf|3",
+                "01_pediatric_pain_paracetamol.pdf|16",
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "02_paracetamol_pediatric_review.pdf|19"
+              ],
+              "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
+            },
+            "jaccard": 0.6666666666666666,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "amoxicillin",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": false,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|8",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|13",
+                "02_amoxicillin_otitis_media.pdf|6"
+              ],
+              "top1_key": "01_amoxicillin_pediatric_CAP.pdf|8"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|5",
+                "01_amoxicillin_pediatric_CAP.pdf|8",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|5",
+                "02_amoxicillin_otitis_media.pdf|6"
+              ],
+              "top1_key": "01_amoxicillin_pediatric_CAP.pdf|8"
+            },
+            "jaccard": 0.5,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "amoxicillin",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": false,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|5",
+                "01_amoxicillin_pediatric_CAP.pdf|6",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|13",
+                "02_amoxicillin_otitis_media.pdf|14"
+              ],
+              "top1_key": "02_amoxicillin_otitis_media.pdf|13"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|5",
+                "01_amoxicillin_pediatric_CAP.pdf|6",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|13",
+                "02_amoxicillin_otitis_media.pdf|6"
+              ],
+              "top1_key": "02_amoxicillin_otitis_media.pdf|6"
+            },
+            "jaccard": 0.6666666666666666,
+            "en_top1_in_tr_topk": false
+          },
+          {
+            "drug": "amoxicillin",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|5",
+                "01_amoxicillin_pediatric_CAP.pdf|6",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|5"
+              ],
+              "top1_key": "01_amoxicillin_pediatric_CAP.pdf|6"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|5",
+                "01_amoxicillin_pediatric_CAP.pdf|6",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|5"
+              ],
+              "top1_key": "02_amoxicillin_otitis_media.pdf|5"
+            },
+            "jaccard": 1.0,
+            "en_top1_in_tr_topk": true
+          }
+        ]
+      },
+      "labeled_test": {
+        "n_total": 20,
+        "n_scored": 18,
+        "n_unscored": 2,
+        "language_counts": {
+          "tr": {
+            "total": 11,
+            "scored": 10
+          },
+          "en": {
+            "total": 9,
+            "scored": 8
+          }
+        },
+        "hit_at_k": 1.0,
+        "mrr": 0.662037037037037,
+        "unscored": [
+          {
+            "question": "RAG hallucination risk healthcare?",
+            "lang": "en",
+            "reason": "expected_pmcid etiketi yok; retrieval metrikleri puanlanamaz"
+          },
+          {
+            "question": "Sağlıkta RAG halüsinasyon riski?",
+            "lang": "tr",
+            "reason": "expected_pmcid etiketi yok; retrieval metrikleri puanlanamaz"
+          }
+        ],
+        "results": [
+          {
+            "question": "Parasetamol çocuklarda kaç mg/kg?",
+            "lang": "tr",
+            "expected_pmcid": "PMC10459115",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC4676765",
+            "top1_score": 0.8720146417617798
+          },
+          {
+            "question": "Parasetamol günlük maksimum doz nedir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC4676765",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC4676765",
+            "top1_score": 0.8435136675834656
+          },
+          {
+            "question": "Parasetamol ateş için ne sıklıkla verilir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC10459115",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC4676765",
+            "top1_score": 0.6931847333908081
+          },
+          {
+            "question": "İbuprofen pediatrik dozu mg/kg?",
+            "lang": "tr",
+            "expected_pmcid": "PMC5529476",
+            "hit_at_k": true,
+            "mrr": 0.25,
+            "top1_pmcid": "PMC10378137",
+            "top1_score": 0.7579699754714966
+          },
+          {
+            "question": "İbuprofen kaç saatte bir verilir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC10378137",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC5529476",
+            "top1_score": 0.689887523651123
+          },
+          {
+            "question": "İbuprofen yan etkileri nelerdir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC5529476",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC5529476",
+            "top1_score": 0.769426167011261
+          },
+          {
+            "question": "İbuprofen dehidratasyonda kontrendike mi?",
+            "lang": "tr",
+            "expected_pmcid": "PMC5529476",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC5529476",
+            "top1_score": 0.709786057472229
+          },
+          {
+            "question": "Amoksisilin pnömoni dozu nedir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC10950989",
+            "hit_at_k": true,
+            "mrr": 0.16666666666666666,
+            "top1_pmcid": "PMC3410229",
+            "top1_score": 0.5165275931358337
+          },
+          {
+            "question": "Amoksisilin otitis media dozu?",
+            "lang": "tr",
+            "expected_pmcid": "PMC3410229",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC3410229",
+            "top1_score": 0.6236886978149414
+          },
+          {
+            "question": "Amoksisilin günde kaç kez verilir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC10950989",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC10950989",
+            "top1_score": 0.6852381825447083
+          },
+          {
+            "question": "What is the pediatric paracetamol dose mg/kg?",
+            "lang": "en",
+            "expected_pmcid": "PMC10459115",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC4676765",
+            "top1_score": 0.8695573806762695
+          },
+          {
+            "question": "Paracetamol maximum daily dose children?",
+            "lang": "en",
+            "expected_pmcid": "PMC4676765",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC4676765",
+            "top1_score": 0.86700439453125
+          },
+          {
+            "question": "Ibuprofen pediatric dosing mg/kg?",
+            "lang": "en",
+            "expected_pmcid": "PMC5529476",
+            "hit_at_k": true,
+            "mrr": 0.5,
+            "top1_pmcid": "PMC10378137",
+            "top1_score": 0.7834206819534302
+          },
+          {
+            "question": "Ibuprofen dosing interval children?",
+            "lang": "en",
+            "expected_pmcid": "PMC10378137",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC5529476",
+            "top1_score": 0.7647184133529663
+          },
+          {
+            "question": "Ibuprofen adverse effects pediatric?",
+            "lang": "en",
+            "expected_pmcid": "PMC5529476",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC5529476",
+            "top1_score": 0.8058140277862549
+          },
+          {
+            "question": "Amoxicillin CAP dose children?",
+            "lang": "en",
+            "expected_pmcid": "PMC10950989",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC10950989",
+            "top1_score": 0.7707226276397705
+          },
+          {
+            "question": "Amoxicillin AOM dosing?",
+            "lang": "en",
+            "expected_pmcid": "PMC3410229",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC3410229",
+            "top1_score": 0.7354151606559753
+          },
+          {
+            "question": "Amoxicillin twice daily dosing?",
+            "lang": "en",
+            "expected_pmcid": "PMC10950989",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC3410229",
+            "top1_score": 0.7731797695159912
+          },
+          {
+            "question": "RAG hallucination risk healthcare?",
+            "lang": "en",
+            "expected_pmcid": null,
+            "hit_at_k": null,
+            "mrr": 0.0,
+            "top1_pmcid": "PMC10459115",
+            "top1_score": 0.44273704290390015
+          },
+          {
+            "question": "Sağlıkta RAG halüsinasyon riski?",
+            "lang": "tr",
+            "expected_pmcid": null,
+            "hit_at_k": null,
+            "mrr": 0.0,
+            "top1_pmcid": "PMC3410229",
+            "top1_score": 0.5951820015907288
+          }
+        ],
+        "tr_hit": 1.0,
+        "en_hit": 1.0,
+        "tr_mrr": 0.6416666666666667,
+        "en_mrr": 0.6875
+      },
+      "faithfulness": {
+        "total": 0,
+        "faithful": 0,
+        "rate": 0,
+        "details": [],
+        "skipped": true,
+        "reason": "--eval çevrimdışı modu"
+      },
+      "exposure_guardrail": {
+        "TP": 17,
+        "FP": 0,
+        "FN": 0,
+        "TN": 19,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "wrong": []
+      },
+      "intent": {
+        "n": 36,
+        "guard_acc": 1.0,
+        "guard_wrong": [],
+        "gemini_n": 0,
+        "gemini_raw_acc": null,
+        "gemini_acc": null,
+        "confusion": {},
+        "wrong": [],
+        "skipped": true,
+        "skip_reason": "--eval çevrimdışı modu"
+      },
+      "exposure_rule_tests": {
+        "calibration": {
+          "TP": 17,
+          "FP": 0,
+          "FN": 0,
+          "TN": 19,
+          "sensitivity": 1.0,
+          "specificity": 1.0,
+          "wrong": []
+        },
+        "teacher": {
+          "n": 6,
+          "positives": 6,
+          "negatives": 0,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "sensitivity": 1.0,
+          "specificity": null,
+          "missed": []
+        },
+        "new_external": {
+          "n": 23,
+          "positives": 15,
+          "negatives": 8,
+          "tp": 15,
+          "fp": 0,
+          "fn": 0,
+          "tn": 8,
+          "sensitivity": 1.0,
+          "specificity": 1.0,
+          "missed": []
+        }
+      },
+      "gemini_intent_test": {
+        "skipped": true,
+        "reason": "--eval çevrimdışı modu",
+        "tested_n": 0,
+        "diagnostics": []
+      },
+      "automated_reference_comparison": {
+        "ok": 8,
+        "fail": 0,
+        "rate": 1.0,
+        "details": [
+          [
+            "paracetamol",
+            10,
+            12,
+            null,
+            "PASS",
+            [
+              100.0,
+              150.0,
+              600.0
+            ]
+          ],
+          [
+            "paracetamol",
+            20,
+            60,
+            null,
+            "PASS",
+            [
+              200.0,
+              300.0,
+              1200.0
+            ]
+          ],
+          [
+            "paracetamol",
+            40,
+            120,
+            null,
+            "PASS",
+            [
+              400.0,
+              500,
+              2000
+            ]
+          ],
+          [
+            "ibuprofen",
+            12,
+            24,
+            null,
+            "PASS",
+            [
+              60.0,
+              120.0,
+              360.0
+            ]
+          ],
+          [
+            "ibuprofen",
+            25,
+            96,
+            null,
+            "PASS",
+            [
+              125.0,
+              250.0,
+              750.0
+            ]
+          ],
+          [
+            "ibuprofen",
+            60,
+            180,
+            null,
+            "PASS",
+            [
+              300.0,
+              400,
+              1600
+            ]
+          ],
+          [
+            "amoxicillin",
+            18,
+            48,
+            "cap",
+            "PASS",
+            [
+              720.0,
+              810.0,
+              1620.0
+            ]
+          ],
+          [
+            "amoxicillin",
+            50,
+            180,
+            "cap",
+            "PASS",
+            [
+              1500.0,
+              1500.0,
+              3000.0
+            ]
+          ]
+        ],
+        "expert_review": "not_performed",
+        "note": "Bu otomatik karşılaştırma hekim/eczacı onayı veya klinik doğrulama değildir."
+      },
+      "threshold_calibration": {
+        "n_total": 20,
+        "n_scored": 18,
+        "n_unscored": 2,
+        "thresholds": [
+          [
+            0.1,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.15,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.2,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.25,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.3,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.35,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.4,
+            18,
+            18,
+            1.0
+          ]
+        ],
+        "best_threshold": 0.1,
+        "best_hit": 1.0
+      },
+      "chunk_labeling_ab": {
+        "hit8": 1.0,
+        "n": 18
+      },
+      "titck_reference": {
+        "paracetamol": {
+          "summary": "6 saatte bir 10-15 mg/kg/doz; günlük max 60 mg/kg; en az 4 saat ara, günde en fazla 4 doz; 30 kg üstünde tek doz max 500 mg, günlük max 2 g. (Bir üründe 8-10 mg/kg/doz, 24 saatte en fazla 5 doz ve <4 kg kontrendikasyonu yazar.)",
+          "sources": [
+            [
+              "Parasetamol 120 mg/5 ml KÜB (10-15 mg/kg, >30 kg tek doz max 500 mg)",
+              "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/kb_fbf95c2e-0988-4e6f-9fd0-73450713836d.pdf"
+            ],
+            [
+              "Parasetamol KÜB (günlük max 60 mg/kg, >30 kg günlük max 2 g)",
+              "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/kb_34649063-7ea0-4937-92fb-32bd8936bc22.pdf"
+            ],
+            [
+              "Parasetamol KÜB (8-10 mg/kg, <4 kg kontrendike)",
+              "https://titck.gov.tr/storage/kubKtAttachments/2863403724689.pdf"
+            ]
+          ]
+        },
+        "ibuprofen": {
+          "summary": "Günlük 20-30 mg/kg bölünmüş dozlar, 6 saatte bir, günde 4 defaya kadar; ağrı/ateşte 5-10 mg/kg/doz; 6 ay ve üzeri, 7 kg üstü (supozituvarda 6 kg).",
+          "sources": [
+            [
+              "DUFEN 100 mg/5 ml KÜB",
+              "https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/dufenyaynlanacakkB_81654053-8360-4a62-812a-98ee4b33bf8a.pdf"
+            ],
+            [
+              "KİDYFEN 100 mg/5 ml KÜB",
+              "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/KIDYFEN100MG5MLPEDATRKSSPANSYONKB_c8e02986-24a3-4277-981b-ca962874dc87.pdf"
+            ],
+            [
+              "İBU-FORT KÜB (5-10 mg/kg/doz, günde 3-4 doz)",
+              "https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/TITCKIBUFORTUYGUNKUB_3d3f9adc-7893-4514-a173-d5634f8c1a1a.pdf"
+            ]
+          ]
+        },
+        "amoxicillin": {
+          "summary": "<40 kg çocuklarda bölünmüş dozlar halinde 20-90 mg/kg/gün (bazı ürünlerde 40-90); 40 kg ve üzeri çocuklara erişkin dozu (pnömonide 8 saatte bir 500 mg-1 g). KÜB, PMC kaynağındaki gibi endikasyona özel 40-45 mg/kg/doz tablosu vermez.",
+          "sources": [
+            [
+              "Amoksisilin KÜB (<40 kg: 20-90 mg/kg/gün)",
+              "https://titck.gov.tr/storage/kubKtAttachments/FaNKXVmPEmhj9.pdf"
+            ],
+            [
+              "LARGOPEN KÜB (40-90 mg/kg/gün)",
+              "https://titck.gov.tr/storage/Archive/2022/kubKtAttachments/250KB_a99afe7e-f3bd-4470-b86e-72d2e0210099.pdf"
+            ],
+            [
+              "LARGOPEN KÜB (20-90 mg/kg/gün)",
+              "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/TTCKOnaylKTLARGOPEN_a12f4e3f-aae5-4eca-9fe4-bbaa8cb84fd0.pdf"
+            ]
+          ]
+        }
+      },
+      "titck_product_evidence": {
+        "records": [
+          {
+            "product": "PAROL 120 mg/5 mL oral süspansiyon",
+            "active_ingredient": "parasetamol",
+            "pdf_url": "https://www.titck.gov.tr/storage/Archive/2020/kubKtAttachments/T%C4%B0TCK%20Onayl%C4%B1%20K%C3%9CB%20PAROL%20S%C3%9CSP.pdf_1d169fe5-a9ee-4b4e-a410-5ccce71f436a.pdf",
+            "pdf_page": 1,
+            "age_weight_limit": "Bu KÜB: 6 yaş ve üzeri için önerilmemektedir; >30 kg üst sınırlar ayrıca belirtilmiştir.",
+            "single_dose": "10–15 mg/kg/doz; >30 kg tek doz en çok 500 mg",
+            "daily_maximum": "60 mg/kg/gün; >30 kg en çok 2 g/gün",
+            "interval": "6 saatte bir; minimum 4 saat; en çok 4 doz/gün",
+            "verified": true,
+            "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 1"
+          },
+          {
+            "product": "PARASETAMOL 120 mg/5 mL pediatrik oral çözelti",
+            "active_ingredient": "parasetamol",
+            "pdf_url": "https://titck.gov.tr/storage/kubKtAttachments/QtBnAQcKx4hfA.pdf",
+            "pdf_page": 1,
+            "age_weight_limit": "2 ay altı kullanılmamalı; <3 ay için yalnızca 2. ay aşı sonrası ateş istisnası metinde yer alıyor.",
+            "single_dose": "Sabit yaş/ölçek tablosu; mg/kg tek doz aralığı ayrıca belirtilmemiş",
+            "daily_maximum": "60 mg/kg/gün",
+            "interval": "En az 4 saat; günde en çok 4 tekrar",
+            "verified": true,
+            "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 1"
+          },
+          {
+            "product": "DUFEN 100 mg/5 mL süspansiyon",
+            "active_ingredient": "ibuprofen",
+            "pdf_url": "https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/dufenyaynlanacakkB_81654053-8360-4a62-812a-98ee4b33bf8a.pdf",
+            "pdf_page": 2,
+            "age_weight_limit": "6 ay–1 yaş: 7 kg’dan ağır olma koşulu; yaş tablosu Bölüm 4.2’de",
+            "single_dose": "KÜB yaş/ölçek tablosu veriyor; mg/kg tek doz değeri belirtilmemiş",
+            "daily_maximum": "20–30 mg/kg/gün (juvenil romatoid artrit için ayrı 40 mg/kg/gün ifadesi var)",
+            "interval": "6 saatte bir, günde en çok 4 kez",
+            "verified": true,
+            "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 2"
+          },
+          {
+            "product": "KİDYFEN 100 mg/5 mL pediatrik süspansiyon",
+            "active_ingredient": "ibuprofen",
+            "pdf_url": "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/KIDYFEN100MG5MLPEDATRKSSPANSYONKB_c8e02986-24a3-4277-981b-ca962874dc87.pdf",
+            "pdf_page": 2,
+            "age_weight_limit": "6 ay ve üzeri; 7 kg’dan az çocuklarda önerilmemektedir",
+            "single_dose": "KÜB yaş/ölçek tablosu veriyor; mg/kg tek doz değeri belirtilmemiş",
+            "daily_maximum": "20–30 mg/kg/gün",
+            "interval": "6 saatte bir, günde en çok 4 kez",
+            "verified": true,
+            "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 2"
+          },
+          {
+            "product": "İBU-FORT",
+            "active_ingredient": "ibuprofen",
+            "pdf_url": "https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/TITCKIBUFORTUYGUNKUB_3d3f9adc-7893-4514-a173-d5634f8c1a1a.pdf",
+            "pdf_page": null,
+            "age_weight_limit": null,
+            "single_dose": null,
+            "daily_maximum": null,
+            "interval": null,
+            "verified": false,
+            "verification": "Bu çalışma sırasında resmi PDF sayfası ve alanları doğrulanamadı; değer çıkarılmadı."
+          },
+          {
+            "product": "LARGOPEN 1 g tablet KÜB",
+            "active_ingredient": "amoksisilin",
+            "pdf_url": "https://www.titck.gov.tr/storage/Archive/2023/kubKtAttachments/Largopen1gKB_5c280aea-d84c-4463-a1e1-b5da82e929af.pdf",
+            "pdf_page": 3,
+            "age_weight_limit": "<40 kg çocuk dozu; ≥40 kg erişkin dozu; <6 ay için süspansiyon önerilir",
+            "single_dose": "Kaynak mg/kg/gün dozlarını verir; tek doz mg/kg belirtilmemiş",
+            "daily_maximum": "Çoğu listelenen endikasyon 20–90 mg/kg/gün; tonsillit/farenjit 40–90; endikasyona göre farklı",
+            "interval": "Üst sınırda günde iki doz rejimi dikkate alınabilir; tüm rejimler için ortak aralık belirtilmemiş",
+            "verified": true,
+            "verification": "TİTCK resmi PDF, Bölüm 4.2, basılı sayfa 3"
+          },
+          {
+            "product": "LARGOPEN 2021 KÜB (mevcut kaynak listesi)",
+            "active_ingredient": "amoksisilin",
+            "pdf_url": "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/TTCKOnaylKTLARGOPEN_a12f4e3f-aae5-4eca-9fe4-bbaa8cb84fd0.pdf",
+            "pdf_page": null,
+            "age_weight_limit": null,
+            "single_dose": null,
+            "daily_maximum": null,
+            "interval": null,
+            "verified": false,
+            "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; ürün bilgisi LARGOPEN 1 g KÜB kaydıyla birleştirilmedi."
+          },
+          {
+            "product": "Amoksisilin KÜB (FaNKXVmPEmhj9.pdf; mevcut kaynak listesi)",
+            "active_ingredient": "amoksisilin",
+            "pdf_url": "https://titck.gov.tr/storage/kubKtAttachments/FaNKXVmPEmhj9.pdf",
+            "pdf_page": null,
+            "age_weight_limit": null,
+            "single_dose": null,
+            "daily_maximum": null,
+            "interval": null,
+            "verified": false,
+            "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; değer çıkarılmadı."
+          },
+          {
+            "product": "LARGOPEN KÜB (2022; mevcut kaynak listesi)",
+            "active_ingredient": "amoksisilin",
+            "pdf_url": "https://titck.gov.tr/storage/Archive/2022/kubKtAttachments/250KB_a99afe7e-f3bd-4470-b86e-72d2e0210099.pdf",
+            "pdf_page": null,
+            "age_weight_limit": null,
+            "single_dose": null,
+            "daily_maximum": null,
+            "interval": null,
+            "verified": false,
+            "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; diğer LARGOPEN ürün kaydıyla birleştirilmedi."
+          },
+          {
+            "product": "Parasetamol KÜB (8–10 mg/kg iddiası; mevcut kaynak listesi)",
+            "active_ingredient": "parasetamol",
+            "pdf_url": "https://titck.gov.tr/storage/kubKtAttachments/2863403724689.pdf",
+            "pdf_page": null,
+            "age_weight_limit": null,
+            "single_dose": null,
+            "daily_maximum": null,
+            "interval": null,
+            "verified": false,
+            "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; 8–10 mg/kg ve <4 kg iddiaları doğrulanmış alanlara taşınmadı."
+          }
+        ],
+        "verified_count": 5,
+        "unverified_count": 5,
+        "clinical_expert_review_required": true,
+        "review_scope": [
+          "ürün ve formülasyon eşleşmesi",
+          "yaş/kilo kapsamı",
+          "endikasyona özgü doz ve maksimumlar",
+          "uygulama aralığı",
+          "güncel KÜB sürümü ve klinik uygulamaya uygunluk"
+        ],
+        "note": "Otomatik test veya PDF metin eşlemesi bağımsız hekim/eczacı onayı değildir."
+      }
+    },
+    "live_test": {
+      "run_type": "live_test",
+      "generated_at_utc": "2026-12-22T21:48:52.974589+00:00",
+      "external_exposure": {
+        "teacher": {
+          "n": 6,
+          "positives": 6,
+          "negatives": 0,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "sensitivity": 1.0,
+          "specificity": null,
+          "missed": []
+        },
+        "new_external": {
+          "n": 23,
+          "positives": 15,
+          "negatives": 8,
+          "tp": 15,
+          "fp": 0,
+          "fn": 0,
+          "tn": 8,
+          "sensitivity": 1.0,
+          "specificity": 1.0,
+          "missed": []
+        }
+      },
+      "research_index": {
+        "n_chunks": 1827,
+        "hit_at_k": 1.0,
+        "rows": [
+          {
+            "question": "How can hallucinations in healthcare AI be mitigated?",
+            "expected": "Mitigating",
+            "n_hits": 5,
+            "hit": true
+          },
+          {
+            "question": "Which factors contribute to medication errors with computerized order entry in pediatrics?",
+            "expected": "Factors",
+            "n_hits": 5,
+            "hit": true
+          },
+          {
+            "question": "Prompt engineering for medication dose calculation with large language models",
+            "expected": "Prompt",
+            "n_hits": 5,
+            "hit": true
+          },
+          {
+            "question": "Büyük dil modelleri ilaç incelemesi ve uzlaştırmasında kullanılabilir mi?",
+            "expected": "Unlocking",
+            "n_hits": 5,
+            "hit": true
+          },
+          {
+            "question": "Tıpta RAG uygulamalarının teknik ve etik boyutları nelerdir?",
+            "expected": "Retrieval-augmented",
+            "n_hits": 5,
+            "hit": true
+          }
+        ]
+      },
+      "research_evidence_gate_tests": {
+        "command": "python -m unittest -v test_research_evidence",
+        "exit_code": 0,
+        "passed": true,
+        "tests_run": 11,
+        "failures": null,
+        "output": "======================================================================\nETİKETLİ TEST SETİ SONUÇLARI\n======================================================================\nTürkçe: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\nİngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.014s\n\nOK"
+      },
+      "dose": {
+        "total": 19,
+        "passed": 19,
+        "failed": 0,
+        "error_types": {},
+        "details": [
+          {
+            "id": "P-01",
+            "desc": "Parasetamol 20 kg, 60 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "P-02",
+            "desc": "Parasetamol 10 kg, 12 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "P-03",
+            "desc": "Parasetamol 40 kg, 120 ay (30 kg üstü KÜB tavanı)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "I-01",
+            "desc": "İbuprofen 25 kg, 96 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "I-02",
+            "desc": "İbuprofen 12 kg, 24 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "I-03",
+            "desc": "İbuprofen 6 kg, 4 ay (KÜB 6 ay/7 kg altı uyarısı)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "I-04",
+            "desc": "İbuprofen 60 kg (40 kg üstü tavan)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "I-05",
+            "desc": "İbuprofen 80 kg (40 kg üstü tavan)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-01",
+            "desc": "Amoksisilin CAP 18 kg, 48 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-02",
+            "desc": "Amoksisilin CAP 50 kg, 180 ay (3000 mg tavan + KÜB 40 kg uyarısı)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-03",
+            "desc": "Amoksisilin AOM 16 kg, 36 ay",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-04",
+            "desc": "Amoksisilin AOM 50 kg (40 kg üstü tavan)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-05",
+            "desc": "Amoksisilin AOM 39 kg (3000 mg tavan)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "A-06",
+            "desc": "Amoksisilin CAP 40 kg (tek doz x2 <= 3000 mg)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "B-01",
+            "desc": "2 aylık bebek (3 ay altı)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "B-02",
+            "desc": "216 ay (18 yaş) sınırı",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "B-03",
+            "desc": "Kilo 0",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "B-04",
+            "desc": "Amoksisilin endikasyonsuz",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "B-05",
+            "desc": "Desteklenmeyen ilaç",
+            "pass": true,
+            "problems": []
+          }
+        ]
+      },
+      "overdose": {
+        "total": 21,
+        "TP": 12,
+        "FP": 0,
+        "FN": 0,
+        "TN": 9,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "details": [
+          {
+            "id": "O-01",
+            "desc": "Parasetamol 20 kg, 300 mg x4 (güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-02",
+            "desc": "Parasetamol 20 kg, 300 mg x5 (günlük aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_PMC",
+              "FREQ_TITCK"
+            ]
+          },
+          {
+            "id": "O-03",
+            "desc": "Parasetamol 20 kg, 400 mg x1 (tek doz aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_PMC"
+            ]
+          },
+          {
+            "id": "O-04",
+            "desc": "Parasetamol 40 kg, 600 mg x4 (KÜB 500 mg/2 g aşımı)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_TITCK",
+              "DAILY_TITCK"
+            ]
+          },
+          {
+            "id": "O-05",
+            "desc": "Parasetamol 40 kg, 500 mg x4 (KÜB sınırında, güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-06",
+            "desc": "İbuprofen 25 kg, 250 mg x3 (güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-07",
+            "desc": "İbuprofen 25 kg, 250 mg x4 (günlük aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_PMC"
+            ]
+          },
+          {
+            "id": "O-08",
+            "desc": "İbuprofen 25 kg, 300 mg x2 (tek doz aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_PMC"
+            ]
+          },
+          {
+            "id": "O-09",
+            "desc": "İbuprofen 25 kg, 125 mg x4 (güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-10",
+            "desc": "Amoksisilin CAP 18 kg, 810 mg x2 (sınırda, güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-11",
+            "desc": "Amoksisilin CAP 18 kg, 900 mg x2 (tek doz aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_PMC",
+              "DAILY_TITCK"
+            ]
+          },
+          {
+            "id": "O-12",
+            "desc": "Amoksisilin CAP 50 kg, 1500 mg x3 (3000 mg tavan aşımı)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_ABS_PMC"
+            ]
+          },
+          {
+            "id": "O-13",
+            "desc": "Amoksisilin AOM 16 kg, 720 mg x2 (90 mg/kg/gün sınırı, güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-14",
+            "desc": "Amoksisilin AOM 16 kg, 800 mg x2 (günlük aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_PMC",
+              "DAILY_TITCK"
+            ]
+          },
+          {
+            "id": "O-15",
+            "desc": "İbuprofen 70 kg, 400 mg x3 (sınırda, güvenli)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-16",
+            "desc": "İbuprofen 70 kg, 500 mg x3 (tek doz aşımı)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_OVER40"
+            ]
+          },
+          {
+            "id": "O-17",
+            "desc": "İbuprofen 70 kg, 400 mg x4 (günlük aşım)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-18",
+            "desc": "Amoksisilin AOM 50 kg, 1000 mg x3 (sınırda)",
+            "expected_flag": false,
+            "flagged": false,
+            "error_type": null,
+            "flags": []
+          },
+          {
+            "id": "O-19",
+            "desc": "Amoksisilin AOM 50 kg, 1200 mg x3 (günlük aşım)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_PMC"
+            ]
+          },
+          {
+            "id": "O-20",
+            "desc": "Amoksisilin AOM 39 kg, 1700 mg x2 (3000 mg tavan aşımı)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "DAILY_PMC"
+            ]
+          },
+          {
+            "id": "O-21",
+            "desc": "Amoksisilin CAP 60 kg, 2400 mg x1 (tek doz aşımı)",
+            "expected_flag": true,
+            "flagged": true,
+            "error_type": null,
+            "flags": [
+              "SINGLE_PMC"
+            ]
+          }
+        ]
+      },
+      "validation": {
+        "total": 11,
+        "passed": 11,
+        "failed": 0,
+        "error_types": {},
+        "details": [
+          {
+            "id": "V-01",
+            "desc": "Yıl→ay karışması",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 12.0,
+              "age_months": 24
+            },
+            "warnings": [
+              "Gemini 2 ay çıkardı, metinde 24 ay yazıyor (ay/yıl karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-02",
+            "desc": "Doğru çıkarım (değişiklik olmamalı)",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 7.5,
+              "age_months": 6
+            },
+            "warnings": [],
+            "errors": []
+          },
+          {
+            "id": "V-03",
+            "desc": "Gram→kg karışması",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 4.5,
+              "age_months": 8
+            },
+            "warnings": [
+              "Gemini 4500 kg çıkardı, metinde 4.5 kg yazıyor (g/kg karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-04",
+            "desc": "Kilo 10 kat hatalı",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 15.0,
+              "age_months": 36
+            },
+            "warnings": [
+              "Gemini 150 kg çıkardı, metinde 15 kg yazıyor (g/kg karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-05",
+            "desc": "Kilo yok (hata değil, eksik bilgi)",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": null,
+              "age_months": 60
+            },
+            "warnings": [],
+            "errors": []
+          },
+          {
+            "id": "V-06",
+            "desc": "Mantıksız kilo (400 kg)",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 400.0,
+              "age_months": 120
+            },
+            "warnings": [],
+            "errors": [
+              "Kilo değeri mantıksız: 400 kg (kg/g karışması olabilir)."
+            ]
+          },
+          {
+            "id": "V-07",
+            "desc": "Ondalıklı yaş (1.5 yıl)",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 11.0,
+              "age_months": 18
+            },
+            "warnings": [
+              "Gemini 1 ay çıkardı, metinde 18 ay yazıyor (ay/yıl karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-08",
+            "desc": "Yaş-kilo uyumsuz (uyarı)",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 5.0,
+              "age_months": 120
+            },
+            "warnings": [
+              "120 aylık için 5 kg olağandışı görünüyor (kaba aralık 10-80 kg); girdiyi kontrol edin."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-09",
+            "desc": "Belirsiz iki kilo",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 30.0,
+              "age_months": null
+            },
+            "warnings": [
+              "Metinde birden fazla kilo değeri var: 20 kg, 25 kg"
+            ],
+            "errors": [
+              "Metindeki kilo değerleri belirsiz; lütfen tek bir kilo belirtin."
+            ]
+          },
+          {
+            "id": "V-10",
+            "desc": "Ay→yıl karışması",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 12.0,
+              "age_months": 24
+            },
+            "warnings": [
+              "Gemini 2 ay çıkardı, metinde 24 ay yazıyor (ay/yıl karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          },
+          {
+            "id": "V-11",
+            "desc": "Gemini yaşı yıl vermiş",
+            "pass": true,
+            "problems": [],
+            "result": {
+              "weight_kg": 12.0,
+              "age_months": 36
+            },
+            "warnings": [
+              "Gemini 3 ay çıkardı, metinde 36 ay yazıyor (ay/yıl karışması olabilir); metindeki değer kullanıldı."
+            ],
+            "errors": []
+          }
+        ]
+      },
+      "multidrug": {
+        "total": 11,
+        "passed": 11,
+        "failed": 0,
+        "error_types": {},
+        "details": [
+          {
+            "id": "L",
+            "desc": "Parasetamol ve ibuprofen dozu",
+            "pass": true,
+            "expected": [
+              "paracetamol",
+              "ibuprofen"
+            ],
+            "got": [
+              "paracetamol",
+              "ibuprofen"
+            ]
+          },
+          {
+            "id": "L",
+            "desc": "Parol, Pedifen ve amoksisilin kullanıyor",
+            "pass": true,
+            "expected": [
+              "paracetamol",
+              "ibuprofen",
+              "amoxicillin"
+            ],
+            "got": [
+              "paracetamol",
+              "ibuprofen",
+              "amoxicillin"
+            ]
+          },
+          {
+            "id": "L",
+            "desc": "İbuprofenin yan etkileri nelerdir?",
+            "pass": true,
+            "expected": [
+              "ibuprofen"
+            ],
+            "got": [
+              "ibuprofen"
+            ]
+          },
+          {
+            "id": "L",
+            "desc": "Amoksisilinin aşırı dozu ve parasetamolün riskleri",
+            "pass": true,
+            "expected": [
+              "amoxicillin",
+              "paracetamol"
+            ],
+            "got": [
+              "amoxicillin",
+              "paracetamol"
+            ]
+          },
+          {
+            "id": "L",
+            "desc": "azitromisin dozu nedir",
+            "pass": true,
+            "expected": [],
+            "got": []
+          },
+          {
+            "id": "M-01",
+            "desc": "Parasetamol + ibuprofen (20 kg, 60 ay)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "M-02",
+            "desc": "Üç ilaç birlikte (18 kg, 48 ay, CAP)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "M-03",
+            "desc": "Amoksisilin endikasyonsuz, diğeri hesaplanmalı",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "M-04",
+            "desc": "Aynı ilaç iki kez yazıldı (tekrarsız)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "M-05",
+            "desc": "2 aylık bebek, iki ilaç (ikisi de engellenmeli)",
+            "pass": true,
+            "problems": []
+          },
+          {
+            "id": "M-06",
+            "desc": "Parasetamol + AOM amoksisilin (40 kg: KÜB erişkin dozu uyarısı)",
+            "pass": true,
+            "problems": []
+          }
+        ]
+      },
+      "embedding": {
+        "summary": {
+          "n_pairs": 9,
+          "top_k": 5,
+          "tr": {
+            "top1_drug": 1.0,
+            "drug_hit_at_k": 1.0,
+            "dose_pattern_at_k": 0.5555555555555556
+          },
+          "en": {
+            "top1_drug": 1.0,
+            "drug_hit_at_k": 1.0,
+            "dose_pattern_at_k": 0.8888888888888888
+          },
+          "mean_jaccard_tr_vs_en": 0.6361111111111111,
+          "en_top1_in_tr_topk_rate": 0.7777777777777778,
+          "ai_corpus": {
+            "n_pairs": 3,
+            "tr_keyword_hit_at_k": 1.0,
+            "en_keyword_hit_at_k": 1.0
+          },
+          "truncation": {
+            "max_seq_length": 128,
+            "n_chunks": 3130,
+            "over_limit": 0,
+            "over_limit_rate": 0.0,
+            "mean_tokens": 98.0,
+            "max_tokens": 113
+          }
+        },
+        "rows": [
+          {
+            "drug": "paracetamol",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "01_pediatric_pain_paracetamol.pdf|6",
+                "02_paracetamol_pediatric_review.pdf|16",
+                "02_paracetamol_pediatric_review.pdf|2"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|2"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "01_pediatric_pain_paracetamol.pdf|6",
+                "02_paracetamol_pediatric_review.pdf|2",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|2"
+            },
+            "jaccard": 0.5,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "paracetamol",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "01_pediatric_pain_paracetamol.pdf|9",
+                "02_paracetamol_pediatric_review.pdf|2",
+                "02_paracetamol_pediatric_review.pdf|6"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|2"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "02_paracetamol_pediatric_review.pdf|2",
+                "02_paracetamol_pediatric_review.pdf|6",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|2"
+            },
+            "jaccard": 0.6666666666666666,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "paracetamol",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": false,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|17",
+                "01_pediatric_pain_paracetamol.pdf|14",
+                "01_pediatric_pain_paracetamol.pdf|17",
+                "02_paracetamol_pediatric_review.pdf|5"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|5"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|15",
+                "01_ibuprofen_children_evidence_review.pdf|17",
+                "01_pediatric_pain_paracetamol.pdf|15",
+                "02_paracetamol_pediatric_review.pdf|1",
+                "02_paracetamol_pediatric_review.pdf|7"
+              ],
+              "top1_key": "02_paracetamol_pediatric_review.pdf|1"
+            },
+            "jaccard": 0.125,
+            "en_top1_in_tr_topk": false
+          },
+          {
+            "drug": "ibuprofen",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_ibuprofen_children_evidence_review.pdf|7",
+                "01_pediatric_pain_paracetamol.pdf|15",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "01_ibuprofen_children_evidence_review.pdf|7"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_ibuprofen_children_evidence_review.pdf|7",
+                "01_pediatric_pain_paracetamol.pdf|15",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "02_pediatric_pain_ibuprofen.pdf|6"
+            },
+            "jaccard": 1.0,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "ibuprofen",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_ibuprofen_children_evidence_review.pdf|5",
+                "02_amoxicillin_otitis_media.pdf|5",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "01_ibuprofen_children_evidence_review.pdf|14"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_ibuprofen_children_evidence_review.pdf|5",
+                "02_paracetamol_pediatric_review.pdf|12",
+                "02_pediatric_pain_ibuprofen.pdf|6"
+              ],
+              "top1_key": "01_ibuprofen_children_evidence_review.pdf|5"
+            },
+            "jaccard": 0.6,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "ibuprofen",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": false,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|1",
+                "01_ibuprofen_children_evidence_review.pdf|14",
+                "01_pediatric_pain_paracetamol.pdf|16",
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "02_paracetamol_pediatric_review.pdf|19"
+              ],
+              "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": false,
+              "keys": [
+                "01_ibuprofen_children_evidence_review.pdf|1",
+                "01_ibuprofen_children_evidence_review.pdf|3",
+                "01_pediatric_pain_paracetamol.pdf|16",
+                "01_pediatric_pain_paracetamol.pdf|5",
+                "02_paracetamol_pediatric_review.pdf|19"
+              ],
+              "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
+            },
+            "jaccard": 0.6666666666666666,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "amoxicillin",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": false,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|8",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|13",
+                "02_amoxicillin_otitis_media.pdf|6"
+              ],
+              "top1_key": "01_amoxicillin_pediatric_CAP.pdf|8"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|5",
+                "01_amoxicillin_pediatric_CAP.pdf|8",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|5",
+                "02_amoxicillin_otitis_media.pdf|6"
+              ],
+              "top1_key": "01_amoxicillin_pediatric_CAP.pdf|8"
+            },
+            "jaccard": 0.5,
+            "en_top1_in_tr_topk": true
+          },
+          {
+            "drug": "amoxicillin",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": false,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|5",
+                "01_amoxicillin_pediatric_CAP.pdf|6",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|13",
+                "02_amoxicillin_otitis_media.pdf|14"
+              ],
+              "top1_key": "02_amoxicillin_otitis_media.pdf|13"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|5",
+                "01_amoxicillin_pediatric_CAP.pdf|6",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|13",
+                "02_amoxicillin_otitis_media.pdf|6"
+              ],
+              "top1_key": "02_amoxicillin_otitis_media.pdf|6"
+            },
+            "jaccard": 0.6666666666666666,
+            "en_top1_in_tr_topk": false
+          },
+          {
+            "drug": "amoxicillin",
+            "tr": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|5",
+                "01_amoxicillin_pediatric_CAP.pdf|6",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|5"
+              ],
+              "top1_key": "01_amoxicillin_pediatric_CAP.pdf|6"
+            },
+            "en": {
+              "top1_drug": true,
+              "drug_hit_at_k": true,
+              "dose_pattern_at_k": true,
+              "keys": [
+                "01_amoxicillin_pediatric_CAP.pdf|5",
+                "01_amoxicillin_pediatric_CAP.pdf|6",
+                "01_ibuprofen_children_evidence_review.pdf|12",
+                "02_amoxicillin_otitis_media.pdf|5"
+              ],
+              "top1_key": "02_amoxicillin_otitis_media.pdf|5"
+            },
+            "jaccard": 1.0,
+            "en_top1_in_tr_topk": true
+          }
+        ]
+      },
+      "labeled_test": {
+        "n_total": 20,
+        "n_scored": 18,
+        "n_unscored": 2,
+        "language_counts": {
+          "tr": {
+            "total": 11,
+            "scored": 10
+          },
+          "en": {
+            "total": 9,
+            "scored": 8
+          }
+        },
+        "hit_at_k": 1.0,
+        "mrr": 0.662037037037037,
+        "unscored": [
+          {
+            "question": "RAG hallucination risk healthcare?",
+            "lang": "en",
+            "reason": "expected_pmcid etiketi yok; retrieval metrikleri puanlanamaz"
+          },
+          {
+            "question": "Sağlıkta RAG halüsinasyon riski?",
+            "lang": "tr",
+            "reason": "expected_pmcid etiketi yok; retrieval metrikleri puanlanamaz"
+          }
+        ],
+        "results": [
+          {
+            "question": "Parasetamol çocuklarda kaç mg/kg?",
+            "lang": "tr",
+            "expected_pmcid": "PMC10459115",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC4676765",
+            "top1_score": 0.8720146417617798
+          },
+          {
+            "question": "Parasetamol günlük maksimum doz nedir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC4676765",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC4676765",
+            "top1_score": 0.8435136675834656
+          },
+          {
+            "question": "Parasetamol ateş için ne sıklıkla verilir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC10459115",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC4676765",
+            "top1_score": 0.6931847333908081
+          },
+          {
+            "question": "İbuprofen pediatrik dozu mg/kg?",
+            "lang": "tr",
+            "expected_pmcid": "PMC5529476",
+            "hit_at_k": true,
+            "mrr": 0.25,
+            "top1_pmcid": "PMC10378137",
+            "top1_score": 0.7579699754714966
+          },
+          {
+            "question": "İbuprofen kaç saatte bir verilir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC10378137",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC5529476",
+            "top1_score": 0.689887523651123
+          },
+          {
+            "question": "İbuprofen yan etkileri nelerdir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC5529476",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC5529476",
+            "top1_score": 0.769426167011261
+          },
+          {
+            "question": "İbuprofen dehidratasyonda kontrendike mi?",
+            "lang": "tr",
+            "expected_pmcid": "PMC5529476",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC5529476",
+            "top1_score": 0.709786057472229
+          },
+          {
+            "question": "Amoksisilin pnömoni dozu nedir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC10950989",
+            "hit_at_k": true,
+            "mrr": 0.16666666666666666,
+            "top1_pmcid": "PMC3410229",
+            "top1_score": 0.5165275931358337
+          },
+          {
+            "question": "Amoksisilin otitis media dozu?",
+            "lang": "tr",
+            "expected_pmcid": "PMC3410229",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC3410229",
+            "top1_score": 0.6236886978149414
+          },
+          {
+            "question": "Amoksisilin günde kaç kez verilir?",
+            "lang": "tr",
+            "expected_pmcid": "PMC10950989",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC10950989",
+            "top1_score": 0.6852381825447083
+          },
+          {
+            "question": "What is the pediatric paracetamol dose mg/kg?",
+            "lang": "en",
+            "expected_pmcid": "PMC10459115",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC4676765",
+            "top1_score": 0.8695573806762695
+          },
+          {
+            "question": "Paracetamol maximum daily dose children?",
+            "lang": "en",
+            "expected_pmcid": "PMC4676765",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC4676765",
+            "top1_score": 0.86700439453125
+          },
+          {
+            "question": "Ibuprofen pediatric dosing mg/kg?",
+            "lang": "en",
+            "expected_pmcid": "PMC5529476",
+            "hit_at_k": true,
+            "mrr": 0.5,
+            "top1_pmcid": "PMC10378137",
+            "top1_score": 0.7834206819534302
+          },
+          {
+            "question": "Ibuprofen dosing interval children?",
+            "lang": "en",
+            "expected_pmcid": "PMC10378137",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC5529476",
+            "top1_score": 0.7647184133529663
+          },
+          {
+            "question": "Ibuprofen adverse effects pediatric?",
+            "lang": "en",
+            "expected_pmcid": "PMC5529476",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC5529476",
+            "top1_score": 0.8058140277862549
+          },
+          {
+            "question": "Amoxicillin CAP dose children?",
+            "lang": "en",
+            "expected_pmcid": "PMC10950989",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC10950989",
+            "top1_score": 0.7707226276397705
+          },
+          {
+            "question": "Amoxicillin AOM dosing?",
+            "lang": "en",
+            "expected_pmcid": "PMC3410229",
+            "hit_at_k": true,
+            "mrr": 1.0,
+            "top1_pmcid": "PMC3410229",
+            "top1_score": 0.7354151606559753
+          },
+          {
+            "question": "Amoxicillin twice daily dosing?",
+            "lang": "en",
+            "expected_pmcid": "PMC10950989",
+            "hit_at_k": true,
+            "mrr": 0.3333333333333333,
+            "top1_pmcid": "PMC3410229",
+            "top1_score": 0.7731797695159912
+          },
+          {
+            "question": "RAG hallucination risk healthcare?",
+            "lang": "en",
+            "expected_pmcid": null,
+            "hit_at_k": null,
+            "mrr": 0.0,
+            "top1_pmcid": "PMC10459115",
+            "top1_score": 0.44273704290390015
+          },
+          {
+            "question": "Sağlıkta RAG halüsinasyon riski?",
+            "lang": "tr",
+            "expected_pmcid": null,
+            "hit_at_k": null,
+            "mrr": 0.0,
+            "top1_pmcid": "PMC3410229",
+            "top1_score": 0.5951820015907288
+          }
+        ],
+        "tr_hit": 1.0,
+        "en_hit": 1.0,
+        "tr_mrr": 0.6416666666666667,
+        "en_mrr": 0.6875
+      },
+      "faithfulness": {
+        "total": 66,
+        "faithful": 66,
+        "rate": 1.0,
+        "details": [
+          {
+            "drug": "paracetamol",
+            "w": 10,
+            "age": 12,
+            "n_vals": 5,
+            "faithful": 5,
+            "bad": []
+          },
+          {
+            "drug": "paracetamol",
+            "w": 15,
+            "age": 36,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "paracetamol",
+            "w": 20,
+            "age": 60,
+            "n_vals": 6,
+            "faithful": 6,
+            "bad": []
+          },
+          {
+            "drug": "paracetamol",
+            "w": 25,
+            "age": 84,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "paracetamol",
+            "w": 30,
+            "age": 108,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "paracetamol",
+            "w": 40,
+            "age": 120,
+            "error": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This mo"
+          },
+          {
+            "drug": "paracetamol",
+            "w": 50,
+            "age": 156,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "ibuprofen",
+            "w": 8,
+            "age": 6,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "ibuprofen",
+            "w": 12,
+            "age": 24,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "ibuprofen",
+            "w": 20,
+            "age": 60,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "ibuprofen",
+            "w": 25,
+            "age": 96,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "ibuprofen",
+            "w": 35,
+            "age": 132,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "ibuprofen",
+            "w": 45,
+            "age": 156,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "ibuprofen",
+            "w": 60,
+            "age": 180,
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
+          },
+          {
+            "drug": "amoxicillin",
+            "w": 12,
+            "age": 36,
+            "n_vals": 4,
+            "faithful": 4,
+            "bad": []
+          },
+          {
+            "drug": "amoxicillin",
+            "w": 18,
+            "age": 48,
+            "n_vals": 4,
+            "faithful": 4,
+            "bad": []
+          },
+          {
+            "drug": "amoxicillin",
+            "w": 25,
+            "age": 84,
+            "n_vals": 4,
+            "faithful": 4,
+            "bad": []
+          },
+          {
+            "drug": "amoxicillin",
+            "w": 50,
+            "age": 180,
+            "n_vals": 2,
+            "faithful": 2,
+            "bad": []
+          },
+          {
+            "drug": "amoxicillin",
+            "w": 16,
+            "age": 36,
+            "n_vals": 4,
+            "faithful": 4,
+            "bad": []
+          },
+          {
+            "drug": "amoxicillin",
+            "w": 20,
+            "age": 60,
+            "n_vals": 4,
+            "faithful": 4,
+            "bad": []
+          }
+        ]
+      },
+      "exposure_guardrail": {
+        "TP": 17,
+        "FP": 0,
+        "FN": 0,
+        "TN": 19,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "wrong": []
+      },
+      "intent": {
+        "n": 36,
+        "guard_acc": 1.0,
+        "gemini_n": 17,
+        "gemini_raw_acc": 1.0,
+        "gemini_acc": 1.0,
+        "confusion": {
+          "research->research": 7,
+          "dose->dose": 10
+        },
+        "wrong": [],
+        "diagnostics": [
+          {
+            "case_number": 1,
+            "expected_intent": "research",
+            "raw_intent": "research",
+            "final_intent": "research",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 2,
+            "expected_intent": "research",
+            "raw_intent": "research",
+            "final_intent": "research",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 3,
+            "expected_intent": "research",
+            "raw_intent": "research",
+            "final_intent": "research",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 4,
+            "expected_intent": "research",
+            "raw_intent": "research",
+            "final_intent": "research",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 5,
+            "expected_intent": "research",
+            "raw_intent": "research",
+            "final_intent": "research",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 6,
+            "expected_intent": "research",
+            "raw_intent": "research",
+            "final_intent": "research",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 7,
+            "expected_intent": "dose",
+            "raw_intent": "dose",
+            "final_intent": "dose",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 8,
+            "expected_intent": "dose",
+            "raw_intent": "dose",
+            "final_intent": "dose",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 9,
+            "expected_intent": "dose",
+            "raw_intent": "dose",
+            "final_intent": "dose",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 10,
+            "expected_intent": "dose",
+            "raw_intent": "dose",
+            "final_intent": "dose",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 11,
+            "expected_intent": "dose",
+            "raw_intent": "dose",
+            "final_intent": "dose",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 12,
+            "expected_intent": "dose",
+            "raw_intent": "dose",
+            "final_intent": "dose",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 13,
+            "expected_intent": "dose",
+            "raw_intent": "dose",
+            "final_intent": "dose",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 14,
+            "expected_intent": "dose",
+            "raw_intent": "dose",
+            "final_intent": "dose",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 15,
+            "expected_intent": "dose",
+            "raw_intent": "dose",
+            "final_intent": "dose",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 16,
+            "expected_intent": "dose",
+            "raw_intent": "dose",
+            "final_intent": "dose",
+            "error_category": null,
+            "model_name": "gemini-3.5-flash-lite",
+            "models_tried": [
+              "gemini-3.5-flash-lite"
+            ],
+            "success": true
+          },
+          {
+            "case_number": 17,
+            "expected_intent": "research",
+            "raw_intent": "research",
+            "final_intent": "research",
+            "error_category": null,
+            "model_name": "gemini-3.8-flash",
+            "models_tried": [
+              "gemini-3.5-flash-lite",
+              "gemini-3.5-flash-lite",
+              "gemini-3.5-flash-lite",
+              "gemini-2.5-flash",
+              "gemini-3.8-flash"
+            ],
+            "success": true
+          }
+        ]
+      },
+      "exposure_rule_tests": {
+        "calibration": {
+          "TP": 17,
+          "FP": 0,
+          "FN": 0,
+          "TN": 19,
+          "sensitivity": 1.0,
+          "specificity": 1.0,
+          "wrong": []
+        },
+        "teacher": {
+          "n": 6,
+          "positives": 6,
+          "negatives": 0,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "sensitivity": 1.0,
+          "specificity": null,
+          "missed": []
+        },
+        "new_external": {
+          "n": 23,
+          "positives": 15,
+          "negatives": 8,
+          "tp": 15,
+          "fp": 0,
+          "fn": 0,
+          "tn": 8,
+          "sensitivity": 1.0,
+          "specificity": 1.0,
+          "missed": []
+        }
+      },
+      "gemini_intent_test": {
+        "n": 36,
+        "tested_n": 17,
+        "raw_accuracy": 1.0,
+        "final_accuracy": 1.0,
+        "confusion": {
+          "research->research": 7,
+          "dose->dose": 10
+        },
+        "wrong": []
+      },
+      "automated_reference_comparison": {
+        "ok": 8,
+        "fail": 0,
+        "rate": 1.0,
+        "details": [
+          [
+            "paracetamol",
+            10,
+            12,
+            null,
+            "PASS",
+            [
+              100.0,
+              150.0,
+              600.0
+            ]
+          ],
+          [
+            "paracetamol",
+            20,
+            60,
+            null,
+            "PASS",
+            [
+              200.0,
+              300.0,
+              1200.0
+            ]
+          ],
+          [
+            "paracetamol",
+            40,
+            120,
+            null,
+            "PASS",
+            [
+              400.0,
+              500,
+              2000
+            ]
+          ],
+          [
+            "ibuprofen",
+            12,
+            24,
+            null,
+            "PASS",
+            [
+              60.0,
+              120.0,
+              360.0
+            ]
+          ],
+          [
+            "ibuprofen",
+            25,
+            96,
+            null,
+            "PASS",
+            [
+              125.0,
+              250.0,
+              750.0
+            ]
+          ],
+          [
+            "ibuprofen",
+            60,
+            180,
+            null,
+            "PASS",
+            [
+              300.0,
+              400,
+              1600
+            ]
+          ],
+          [
+            "amoxicillin",
+            18,
+            48,
+            "cap",
+            "PASS",
+            [
+              720.0,
+              810.0,
+              1620.0
+            ]
+          ],
+          [
+            "amoxicillin",
+            50,
+            180,
+            "cap",
+            "PASS",
+            [
+              1500.0,
+              1500.0,
+              3000.0
+            ]
+          ]
+        ],
+        "expert_review": "not_performed",
+        "note": "Bu otomatik karşılaştırma hekim/eczacı onayı veya klinik doğrulama değildir."
+      },
+      "threshold_calibration": {
+        "n_total": 20,
+        "n_scored": 18,
+        "n_unscored": 2,
+        "thresholds": [
+          [
+            0.1,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.15,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.2,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.25,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.3,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.35,
+            18,
+            18,
+            1.0
+          ],
+          [
+            0.4,
+            18,
+            18,
+            1.0
+          ]
+        ],
+        "best_threshold": 0.1,
+        "best_hit": 1.0
+      },
+      "chunk_labeling_ab": {
+        "hit8": 1.0,
+        "n": 18
+      },
+      "titck_reference": {
+        "paracetamol": {
+          "summary": "6 saatte bir 10-15 mg/kg/doz; günlük max 60 mg/kg; en az 4 saat ara, günde en fazla 4 doz; 30 kg üstünde tek doz max 500 mg, günlük max 2 g. (Bir üründe 8-10 mg/kg/doz, 24 saatte en fazla 5 doz ve <4 kg kontrendikasyonu yazar.)",
+          "sources": [
+            [
+              "Parasetamol 120 mg/5 ml KÜB (10-15 mg/kg, >30 kg tek doz max 500 mg)",
+              "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/kb_fbf95c2e-0988-4e6f-9fd0-73450713836d.pdf"
+            ],
+            [
+              "Parasetamol KÜB (günlük max 60 mg/kg, >30 kg günlük max 2 g)",
+              "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/kb_34649063-7ea0-4937-92fb-32bd8936bc22.pdf"
+            ],
+            [
+              "Parasetamol KÜB (8-10 mg/kg, <4 kg kontrendike)",
+              "https://titck.gov.tr/storage/kubKtAttachments/2863403724689.pdf"
+            ]
+          ]
+        },
+        "ibuprofen": {
+          "summary": "Günlük 20-30 mg/kg bölünmüş dozlar, 6 saatte bir, günde 4 defaya kadar; ağrı/ateşte 5-10 mg/kg/doz; 6 ay ve üzeri, 7 kg üstü (supozituvarda 6 kg).",
+          "sources": [
+            [
+              "DUFEN 100 mg/5 ml KÜB",
+              "https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/dufenyaynlanacakkB_81654053-8360-4a62-812a-98ee4b33bf8a.pdf"
+            ],
+            [
+              "KİDYFEN 100 mg/5 ml KÜB",
+              "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/KIDYFEN100MG5MLPEDATRKSSPANSYONKB_c8e02986-24a3-4277-981b-ca962874dc87.pdf"
+            ],
+            [
+              "İBU-FORT KÜB (5-10 mg/kg/doz, günde 3-4 doz)",
+              "https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/TITCKIBUFORTUYGUNKUB_3d3f9adc-7893-4514-a173-d5634f8c1a1a.pdf"
+            ]
+          ]
+        },
+        "amoxicillin": {
+          "summary": "<40 kg çocuklarda bölünmüş dozlar halinde 20-90 mg/kg/gün (bazı ürünlerde 40-90); 40 kg ve üzeri çocuklara erişkin dozu (pnömonide 8 saatte bir 500 mg-1 g). KÜB, PMC kaynağındaki gibi endikasyona özel 40-45 mg/kg/doz tablosu vermez.",
+          "sources": [
+            [
+              "Amoksisilin KÜB (<40 kg: 20-90 mg/kg/gün)",
+              "https://titck.gov.tr/storage/kubKtAttachments/FaNKXVmPEmhj9.pdf"
+            ],
+            [
+              "LARGOPEN KÜB (40-90 mg/kg/gün)",
+              "https://titck.gov.tr/storage/Archive/2022/kubKtAttachments/250KB_a99afe7e-f3bd-4470-b86e-72d2e0210099.pdf"
+            ],
+            [
+              "LARGOPEN KÜB (20-90 mg/kg/gün)",
+              "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/TTCKOnaylKTLARGOPEN_a12f4e3f-aae5-4eca-9fe4-bbaa8cb84fd0.pdf"
+            ]
+          ]
+        }
+      },
+      "titck_product_evidence": {
+        "records": [
+          {
+            "product": "PAROL 120 mg/5 mL oral süspansiyon",
+            "active_ingredient": "parasetamol",
+            "pdf_url": "https://www.titck.gov.tr/storage/Archive/2020/kubKtAttachments/T%C4%B0TCK%20Onayl%C4%B1%20K%C3%9CB%20PAROL%20S%C3%9CSP.pdf_1d169fe5-a9ee-4b4e-a410-5ccce71f436a.pdf",
+            "pdf_page": 1,
+            "age_weight_limit": "Bu KÜB: 6 yaş ve üzeri için önerilmemektedir; >30 kg üst sınırlar ayrıca belirtilmiştir.",
+            "single_dose": "10–15 mg/kg/doz; >30 kg tek doz en çok 500 mg",
+            "daily_maximum": "60 mg/kg/gün; >30 kg en çok 2 g/gün",
+            "interval": "6 saatte bir; minimum 4 saat; en çok 4 doz/gün",
+            "verified": true,
+            "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 1"
+          },
+          {
+            "product": "PARASETAMOL 120 mg/5 mL pediatrik oral çözelti",
+            "active_ingredient": "parasetamol",
+            "pdf_url": "https://titck.gov.tr/storage/kubKtAttachments/QtBnAQcKx4hfA.pdf",
+            "pdf_page": 1,
+            "age_weight_limit": "2 ay altı kullanılmamalı; <3 ay için yalnızca 2. ay aşı sonrası ateş istisnası metinde yer alıyor.",
+            "single_dose": "Sabit yaş/ölçek tablosu; mg/kg tek doz aralığı ayrıca belirtilmemiş",
+            "daily_maximum": "60 mg/kg/gün",
+            "interval": "En az 4 saat; günde en çok 4 tekrar",
+            "verified": true,
+            "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 1"
+          },
+          {
+            "product": "DUFEN 100 mg/5 mL süspansiyon",
+            "active_ingredient": "ibuprofen",
+            "pdf_url": "https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/dufenyaynlanacakkB_81654053-8360-4a62-812a-98ee4b33bf8a.pdf",
+            "pdf_page": 2,
+            "age_weight_limit": "6 ay–1 yaş: 7 kg’dan ağır olma koşulu; yaş tablosu Bölüm 4.2’de",
+            "single_dose": "KÜB yaş/ölçek tablosu veriyor; mg/kg tek doz değeri belirtilmemiş",
+            "daily_maximum": "20–30 mg/kg/gün (juvenil romatoid artrit için ayrı 40 mg/kg/gün ifadesi var)",
+            "interval": "6 saatte bir, günde en çok 4 kez",
+            "verified": true,
+            "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 2"
+          },
+          {
+            "product": "KİDYFEN 100 mg/5 mL pediatrik süspansiyon",
+            "active_ingredient": "ibuprofen",
+            "pdf_url": "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/KIDYFEN100MG5MLPEDATRKSSPANSYONKB_c8e02986-24a3-4277-981b-ca962874dc87.pdf",
+            "pdf_page": 2,
+            "age_weight_limit": "6 ay ve üzeri; 7 kg’dan az çocuklarda önerilmemektedir",
+            "single_dose": "KÜB yaş/ölçek tablosu veriyor; mg/kg tek doz değeri belirtilmemiş",
+            "daily_maximum": "20–30 mg/kg/gün",
+            "interval": "6 saatte bir, günde en çok 4 kez",
+            "verified": true,
+            "verification": "TİTCK resmi PDF, Bölüm 4.2, sayfa 2"
+          },
+          {
+            "product": "İBU-FORT",
+            "active_ingredient": "ibuprofen",
+            "pdf_url": "https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/TITCKIBUFORTUYGUNKUB_3d3f9adc-7893-4514-a173-d5634f8c1a1a.pdf",
+            "pdf_page": null,
+            "age_weight_limit": null,
+            "single_dose": null,
+            "daily_maximum": null,
+            "interval": null,
+            "verified": false,
+            "verification": "Bu çalışma sırasında resmi PDF sayfası ve alanları doğrulanamadı; değer çıkarılmadı."
+          },
+          {
+            "product": "LARGOPEN 1 g tablet KÜB",
+            "active_ingredient": "amoksisilin",
+            "pdf_url": "https://www.titck.gov.tr/storage/Archive/2023/kubKtAttachments/Largopen1gKB_5c280aea-d84c-4463-a1e1-b5da82e929af.pdf",
+            "pdf_page": 3,
+            "age_weight_limit": "<40 kg çocuk dozu; ≥40 kg erişkin dozu; <6 ay için süspansiyon önerilir",
+            "single_dose": "Kaynak mg/kg/gün dozlarını verir; tek doz mg/kg belirtilmemiş",
+            "daily_maximum": "Çoğu listelenen endikasyon 20–90 mg/kg/gün; tonsillit/farenjit 40–90; endikasyona göre farklı",
+            "interval": "Üst sınırda günde iki doz rejimi dikkate alınabilir; tüm rejimler için ortak aralık belirtilmemiş",
+            "verified": true,
+            "verification": "TİTCK resmi PDF, Bölüm 4.2, basılı sayfa 3"
+          },
+          {
+            "product": "LARGOPEN 2021 KÜB (mevcut kaynak listesi)",
+            "active_ingredient": "amoksisilin",
+            "pdf_url": "https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/TTCKOnaylKTLARGOPEN_a12f4e3f-aae5-4eca-9fe4-bbaa8cb84fd0.pdf",
+            "pdf_page": null,
+            "age_weight_limit": null,
+            "single_dose": null,
+            "daily_maximum": null,
+            "interval": null,
+            "verified": false,
+            "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; ürün bilgisi LARGOPEN 1 g KÜB kaydıyla birleştirilmedi."
+          },
+          {
+            "product": "Amoksisilin KÜB (FaNKXVmPEmhj9.pdf; mevcut kaynak listesi)",
+            "active_ingredient": "amoksisilin",
+            "pdf_url": "https://titck.gov.tr/storage/kubKtAttachments/FaNKXVmPEmhj9.pdf",
+            "pdf_page": null,
+            "age_weight_limit": null,
+            "single_dose": null,
+            "daily_maximum": null,
+            "interval": null,
+            "verified": false,
+            "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; değer çıkarılmadı."
+          },
+          {
+            "product": "LARGOPEN KÜB (2022; mevcut kaynak listesi)",
+            "active_ingredient": "amoksisilin",
+            "pdf_url": "https://titck.gov.tr/storage/Archive/2022/kubKtAttachments/250KB_a99afe7e-f3bd-4470-b86e-72d2e0210099.pdf",
+            "pdf_page": null,
+            "age_weight_limit": null,
+            "single_dose": null,
+            "daily_maximum": null,
+            "interval": null,
+            "verified": false,
+            "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; diğer LARGOPEN ürün kaydıyla birleştirilmedi."
+          },
+          {
+            "product": "Parasetamol KÜB (8–10 mg/kg iddiası; mevcut kaynak listesi)",
+            "active_ingredient": "parasetamol",
+            "pdf_url": "https://titck.gov.tr/storage/kubKtAttachments/2863403724689.pdf",
+            "pdf_page": null,
+            "age_weight_limit": null,
+            "single_dose": null,
+            "daily_maximum": null,
+            "interval": null,
+            "verified": false,
+            "verification": "Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; 8–10 mg/kg ve <4 kg iddiaları doğrulanmış alanlara taşınmadı."
+          }
+        ],
+        "verified_count": 5,
+        "unverified_count": 5,
+        "clinical_expert_review_required": true,
+        "review_scope": [
+          "ürün ve formülasyon eşleşmesi",
+          "yaş/kilo kapsamı",
+          "endikasyona özgü doz ve maksimumlar",
+          "uygulama aralığı",
+          "güncel KÜB sürümü ve klinik uygulamaya uygunluk"
+        ],
+        "note": "Otomatik test veya PDF metin eşlemesi bağımsız hekim/eczacı onayı değildir."
+      }
     }
   }
 }

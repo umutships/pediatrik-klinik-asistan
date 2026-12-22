@@ -9,6 +9,7 @@
 # API anahtarı: GEMINI_API_KEY ortam değişkeni (yoksa terminalde sorulur)
 
 import os, re, sys, json, time, hashlib, math, subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 from getpass import getpass
 from typing import Optional, Dict, List, Any
@@ -263,10 +264,17 @@ def token_chunk_text(text: str, tokenizer, target_tokens: int = AI_TOKEN_TARGET,
     if content_budget <= overlap_tokens:
         raise ValueError('Token hedefi özel/örtüşme tokenları için yetersiz')
 
-    encoded = tokenizer(text, add_special_tokens=False, truncation=False,
-                        return_offsets_mapping=True)
-    offsets = encoded.get('offset_mapping')
-    token_ids = encoded.get('input_ids')
+    backend = getattr(tokenizer, 'backend_tokenizer', None)
+    if backend is not None:
+        # Fast tokenizer backend returns full-page offsets without invoking
+        # Transformers' model-length warning; the full page is never embedded.
+        encoded = backend.encode(text, add_special_tokens=False)
+        offsets, token_ids = encoded.offsets, encoded.ids
+    else:
+        encoded = tokenizer(text, add_special_tokens=False, truncation=False,
+                            return_offsets_mapping=True)
+        offsets = encoded.get('offset_mapping')
+        token_ids = encoded.get('input_ids')
     if offsets is None or token_ids is None:
         raise RuntimeError('Token-aware chunking için tokenizer offset_mapping sağlamalı')
     if not token_ids:
@@ -428,19 +436,25 @@ def initialize():
         GEMINI_SKIP_REASON = '--eval çevrimdışı modu'
     else:
         GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
-        if not GEMINI_API_KEY:
-            GEMINI_API_KEY = getpass('Gemini API Key: ')
-        client = genai.Client(api_key=GEMINI_API_KEY)
-        try:
-            GEMINI_MODEL = select_gemini_model()
-            GEMINI_AVAILABLE = True
-            GEMINI_SKIP_REASON = None
-        except Exception as e:
+        if not GEMINI_API_KEY and not sys.stdin.isatty():
+            client = None
             GEMINI_AVAILABLE = False
-            GEMINI_SKIP_REASON = f'Gemini modeli seçilemedi ({type(e).__name__}).'
-            print(f'⚠️ Gemini modeli seçilemedi ({type(e).__name__}). '
-                  'Gemini gerektiren testler atlanır; offline testler devam eder.')
-            GEMINI_MODEL = None
+            GEMINI_SKIP_REASON = 'GEMINI_API_KEY tanımlı değil; etkileşimsiz çalıştırmada API anahtarı istenmedi.'
+            print('⚠️ ' + GEMINI_SKIP_REASON)
+        else:
+            if not GEMINI_API_KEY:
+                GEMINI_API_KEY = getpass('Gemini API Key: ')
+            client = genai.Client(api_key=GEMINI_API_KEY)
+            try:
+                GEMINI_MODEL = select_gemini_model()
+                GEMINI_AVAILABLE = True
+                GEMINI_SKIP_REASON = None
+            except Exception as e:
+                GEMINI_AVAILABLE = False
+                GEMINI_SKIP_REASON = f'Gemini modeli seçilemedi ({type(e).__name__}).'
+                print(f'⚠️ Gemini modeli seçilemedi ({type(e).__name__}). '
+                      'Gemini gerektiren testler atlanır; offline testler devam eder.')
+                GEMINI_MODEL = None
 
     embedder = SentenceTransformer(EMBED_MODEL)
 
@@ -450,7 +464,7 @@ def initialize():
     for fname, meta in CLINICAL_FILE_METADATA.items():
         clinical_docs.extend(read_pdf_chunks(
             CLINICAL_DIR / fname, corpus='clinical_dosing', drug=meta['drug'],
-            pmcid=meta['pmcid'], title=meta.get('title')))
+            pmcid=meta['pmcid'], title=meta.get('title'), tokenizer=embedder.tokenizer))
     clinical_embeddings = load_or_build_embeddings(clinical_docs, 'clinical')
 
     # (c) AI/RAG dizini: gömme, parçalar doldurulduktan SONRA hesaplanır
@@ -787,6 +801,64 @@ TITCK_REFERENCE = {
         ],
     },
 }
+
+# Kaynak PDF'den ürün bazında sayfa eşlemesi. "verified" yalnızca resmi
+# TİTCK PDF metni ve sayfa konumu kontrol edilen kayıtlar için true'dur.
+# Bu kayıtlar otomatik klinik onay anlamına gelmez.
+TITCK_PRODUCT_EVIDENCE = [
+    {'product': 'PAROL 120 mg/5 mL oral süspansiyon', 'active_ingredient': 'parasetamol',
+     'pdf_url': 'https://www.titck.gov.tr/storage/Archive/2020/kubKtAttachments/T%C4%B0TCK%20Onayl%C4%B1%20K%C3%9CB%20PAROL%20S%C3%9CSP.pdf_1d169fe5-a9ee-4b4e-a410-5ccce71f436a.pdf',
+     'pdf_page': 1, 'age_weight_limit': 'Bu KÜB: 6 yaş ve üzeri için önerilmemektedir; >30 kg üst sınırlar ayrıca belirtilmiştir.',
+     'single_dose': '10–15 mg/kg/doz; >30 kg tek doz en çok 500 mg',
+     'daily_maximum': '60 mg/kg/gün; >30 kg en çok 2 g/gün', 'interval': '6 saatte bir; minimum 4 saat; en çok 4 doz/gün',
+     'verified': True, 'verification': 'TİTCK resmi PDF, Bölüm 4.2, sayfa 1'},
+    {'product': 'PARASETAMOL 120 mg/5 mL pediatrik oral çözelti', 'active_ingredient': 'parasetamol',
+     'pdf_url': 'https://titck.gov.tr/storage/kubKtAttachments/QtBnAQcKx4hfA.pdf', 'pdf_page': 1,
+     'age_weight_limit': '2 ay altı kullanılmamalı; <3 ay için yalnızca 2. ay aşı sonrası ateş istisnası metinde yer alıyor.',
+     'single_dose': 'Sabit yaş/ölçek tablosu; mg/kg tek doz aralığı ayrıca belirtilmemiş',
+     'daily_maximum': '60 mg/kg/gün', 'interval': 'En az 4 saat; günde en çok 4 tekrar',
+     'verified': True, 'verification': 'TİTCK resmi PDF, Bölüm 4.2, sayfa 1'},
+    {'product': 'DUFEN 100 mg/5 mL süspansiyon', 'active_ingredient': 'ibuprofen',
+     'pdf_url': 'https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/dufenyaynlanacakkB_81654053-8360-4a62-812a-98ee4b33bf8a.pdf',
+     'pdf_page': 2, 'age_weight_limit': '6 ay–1 yaş: 7 kg’dan ağır olma koşulu; yaş tablosu Bölüm 4.2’de',
+     'single_dose': 'KÜB yaş/ölçek tablosu veriyor; mg/kg tek doz değeri belirtilmemiş',
+     'daily_maximum': '20–30 mg/kg/gün (juvenil romatoid artrit için ayrı 40 mg/kg/gün ifadesi var)',
+     'interval': '6 saatte bir, günde en çok 4 kez', 'verified': True,
+     'verification': 'TİTCK resmi PDF, Bölüm 4.2, sayfa 2'},
+    {'product': 'KİDYFEN 100 mg/5 mL pediatrik süspansiyon', 'active_ingredient': 'ibuprofen',
+     'pdf_url': 'https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/KIDYFEN100MG5MLPEDATRKSSPANSYONKB_c8e02986-24a3-4277-981b-ca962874dc87.pdf',
+     'pdf_page': 2, 'age_weight_limit': '6 ay ve üzeri; 7 kg’dan az çocuklarda önerilmemektedir',
+     'single_dose': 'KÜB yaş/ölçek tablosu veriyor; mg/kg tek doz değeri belirtilmemiş',
+     'daily_maximum': '20–30 mg/kg/gün', 'interval': '6 saatte bir, günde en çok 4 kez',
+     'verified': True, 'verification': 'TİTCK resmi PDF, Bölüm 4.2, sayfa 2'},
+    {'product': 'İBU-FORT', 'active_ingredient': 'ibuprofen',
+     'pdf_url': 'https://titck.gov.tr/storage/Archive/2020/kubKtAttachments/TITCKIBUFORTUYGUNKUB_3d3f9adc-7893-4514-a173-d5634f8c1a1a.pdf',
+     'pdf_page': None, 'age_weight_limit': None, 'single_dose': None, 'daily_maximum': None, 'interval': None,
+     'verified': False, 'verification': 'Bu çalışma sırasında resmi PDF sayfası ve alanları doğrulanamadı; değer çıkarılmadı.'},
+    {'product': 'LARGOPEN 1 g tablet KÜB', 'active_ingredient': 'amoksisilin',
+     'pdf_url': 'https://www.titck.gov.tr/storage/Archive/2023/kubKtAttachments/Largopen1gKB_5c280aea-d84c-4463-a1e1-b5da82e929af.pdf',
+     'pdf_page': 3, 'age_weight_limit': '<40 kg çocuk dozu; ≥40 kg erişkin dozu; <6 ay için süspansiyon önerilir',
+     'single_dose': 'Kaynak mg/kg/gün dozlarını verir; tek doz mg/kg belirtilmemiş',
+     'daily_maximum': 'Çoğu listelenen endikasyon 20–90 mg/kg/gün; tonsillit/farenjit 40–90; endikasyona göre farklı',
+     'interval': 'Üst sınırda günde iki doz rejimi dikkate alınabilir; tüm rejimler için ortak aralık belirtilmemiş',
+     'verified': True, 'verification': 'TİTCK resmi PDF, Bölüm 4.2, basılı sayfa 3'},
+    {'product': 'LARGOPEN 2021 KÜB (mevcut kaynak listesi)', 'active_ingredient': 'amoksisilin',
+     'pdf_url': 'https://titck.gov.tr/storage/Archive/2021/kubKtAttachments/TTCKOnaylKTLARGOPEN_a12f4e3f-aae5-4eca-9fe4-bbaa8cb84fd0.pdf',
+     'pdf_page': None, 'age_weight_limit': None, 'single_dose': None, 'daily_maximum': None, 'interval': None,
+     'verified': False, 'verification': 'Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; ürün bilgisi LARGOPEN 1 g KÜB kaydıyla birleştirilmedi.'},
+    {'product': 'Amoksisilin KÜB (FaNKXVmPEmhj9.pdf; mevcut kaynak listesi)', 'active_ingredient': 'amoksisilin',
+     'pdf_url': 'https://titck.gov.tr/storage/kubKtAttachments/FaNKXVmPEmhj9.pdf', 'pdf_page': None,
+     'age_weight_limit': None, 'single_dose': None, 'daily_maximum': None, 'interval': None,
+     'verified': False, 'verification': 'Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; değer çıkarılmadı.'},
+    {'product': 'LARGOPEN KÜB (2022; mevcut kaynak listesi)', 'active_ingredient': 'amoksisilin',
+     'pdf_url': 'https://titck.gov.tr/storage/Archive/2022/kubKtAttachments/250KB_a99afe7e-f3bd-4470-b86e-72d2e0210099.pdf',
+     'pdf_page': None, 'age_weight_limit': None, 'single_dose': None, 'daily_maximum': None, 'interval': None,
+     'verified': False, 'verification': 'Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; diğer LARGOPEN ürün kaydıyla birleştirilmedi.'},
+    {'product': 'Parasetamol KÜB (8–10 mg/kg iddiası; mevcut kaynak listesi)', 'active_ingredient': 'parasetamol',
+     'pdf_url': 'https://titck.gov.tr/storage/kubKtAttachments/2863403724689.pdf', 'pdf_page': None,
+     'age_weight_limit': None, 'single_dose': None, 'daily_maximum': None, 'interval': None,
+     'verified': False, 'verification': 'Mevcut bağlantıdaki PDF sayfa bazında doğrulanmadı; 8–10 mg/kg ve <4 kg iddiaları doğrulanmış alanlara taşınmadı.'},
+]
 
 
 def titck_check(drug: str, weight_kg: float, age_months: int, calc: dict):
@@ -2582,11 +2654,11 @@ LABELED_TEST_SET = [
 
 
 def run_labeled_test(top_k=5, verbose=True):
-    """20 soruluk etiketli test seti → hit@k ve MRR."""
+    """Etiketli ve etiketsiz kayıtları ayırarak gerçek paydalarla hit@k ve MRR ölçer."""
     results = []
     for question, expected_pmcid, expected_page_range, lang in LABELED_TEST_SET:
-        hits = dense_search(question, clinical_docs, clinical_embeddings, 
-                           top_k=8, use_hints=(lang == 'tr'))
+        hits = dense_search(question, clinical_docs, clinical_embeddings,
+                           top_k=top_k, use_hints=(lang == 'tr'))
         
         # hit@k: doğru makale top-k içinde mi?
         hit_at_k = any(h.get('pmcid') == expected_pmcid for h in hits) if expected_pmcid else None
@@ -2612,8 +2684,10 @@ def run_labeled_test(top_k=5, verbose=True):
             print(f'{status} [{lang.upper()}] {question[:60]:<60} → {hits[0].get("pmcid") if hits else "—"} (MRR={mrr:.2f})')
     
     # Özet
-    tr = [r for r in results if r['lang'] == 'tr' and r['hit_at_k'] is not None]
-    en = [r for r in results if r['lang'] == 'en' and r['hit_at_k'] is not None]
+    tr_all = [r for r in results if r['lang'] == 'tr']
+    en_all = [r for r in results if r['lang'] == 'en']
+    tr = [r for r in tr_all if r['expected_pmcid']]
+    en = [r for r in en_all if r['expected_pmcid']]
     
     tr_hit = sum(1 for r in tr if r['hit_at_k']) / len(tr) if tr else 0
     en_hit = sum(1 for r in en if r['hit_at_k']) / len(en) if en else 0
@@ -2623,10 +2697,19 @@ def run_labeled_test(top_k=5, verbose=True):
     print(f'\n{"="*70}')
     print('ETİKETLİ TEST SETİ SONUÇLARI')
     print(f'{"="*70}')
-    print(f'Türkçe: hit@{top_k}={tr_hit:.0%} | MRR={tr_mrr:.2f} ({len(tr)} soru)')
-    print(f'İngilizce: hit@{top_k}={en_hit:.0%} | MRR={en_mrr:.2f} ({len(en)} soru)')
+    print(f'Türkçe: {len(tr)} puanlanabilir/{len(tr_all)} toplam, hit@{top_k}={tr_hit:.0%} | MRR={tr_mrr:.2f}')
+    print(f'İngilizce: {len(en)} puanlanabilir/{len(en_all)} toplam, hit@{top_k}={en_hit:.0%} | MRR={en_mrr:.2f}')
+    unscored = [r for r in results if not r['expected_pmcid']]
     
-    return {'results': results, 'tr_hit': tr_hit, 'en_hit': en_hit, 
+    scored = tr + en
+    return {'n_total': len(results), 'n_scored': len(scored), 'n_unscored': len(unscored),
+            'language_counts': {'tr': {'total': len(tr_all), 'scored': len(tr)},
+                                'en': {'total': len(en_all), 'scored': len(en)}},
+            'hit_at_k': sum(bool(r['hit_at_k']) for r in scored) / len(scored) if scored else 0,
+            'mrr': sum(r['mrr'] for r in scored) / len(scored) if scored else 0,
+            'unscored': [{'question': r['question'], 'lang': r['lang'],
+                          'reason': 'expected_pmcid etiketi yok; retrieval metrikleri puanlanamaz'} for r in unscored],
+            'results': results, 'tr_hit': tr_hit, 'en_hit': en_hit,
             'tr_mrr': tr_mrr, 'en_mrr': en_mrr}
 EXPOSURE_EVAL_CASES = [
     # Kalibrasyon/regresyon kümesi (hoca ve bağımsız dış test verisi değildir).
@@ -2819,7 +2902,8 @@ def run_intent_test(verbose=True):
         print(f'Gemini niyet kontrolü atlandı: {reason}')
         return {'n': n, 'guard_acc': guard_ok/n, 'guard_wrong': guard_wrong,
                 'gemini_n': 0, 'gemini_raw_acc': None, 'gemini_acc': None,
-                'confusion': {}, 'wrong': [], 'skipped': True}
+                'confusion': {}, 'wrong': [], 'skipped': True,
+                'skip_reason': GEMINI_SKIP_REASON or 'Gemini erişilebilir değil.'}
     guard_ok = 0
     gem_ok = gem_n = 0
     confusion = {}
@@ -2954,9 +3038,11 @@ def run_independent_validation(verbose=True):
             mark = '✅' if (dose_ok and daily_ok) else '❌'
             print(f'{mark} [{drug:<12} {w:>3}kg, {ind}] beklenen={exp_lo}-{exp_hi} mg '
                   f'(günlük {exp_daily}) | bulunan={got_lo}-{got_hi} mg (günlük {got_daily})')
-    print(f'\n{"="*70}\nBAĞIMSIZ TİTCK KÜB DOĞRULAMASI\n{"="*70}')
-    print(f'{ok}/{ok+fail} vaka bağımsız kaynakla uyumlu = {ok/(ok+fail):.0%}')
-    return {'ok': ok, 'fail': fail, 'rate': ok/(ok+fail), 'details': details}
+    print(f'\n{"="*70}\nOTOMATİK TİTCK KÜB KAYNAK KARŞILAŞTIRMASI\n{"="*70}')
+    print(f'{ok}/{ok+fail} vaka derlenmiş kaynak değerleriyle uyumlu = {ok/(ok+fail):.0%}')
+    return {'ok': ok, 'fail': fail, 'rate': ok/(ok+fail), 'details': details,
+            'expert_review': 'not_performed',
+            'note': 'Bu otomatik karşılaştırma hekim/eczacı onayı veya klinik doğrulama değildir.'}
 def calibrate_similarity_threshold(k=8):
     """LABELED_TEST_SET üzerinde farklı benzerlik eşiklerinde hit@k ölçer.
     Amacı: min_score=0.25 seçimini VERİYLE doğrulamak (kalibrasyon)."""
@@ -2974,13 +3060,15 @@ def calibrate_similarity_threshold(k=8):
             if any(h.get('pmcid') == expected_pmcid for h in found):
                 hits += 1
         rows.append((thr, hits, total, (hits / total if total else 0)))
-    print(f'\n{"="*70}\nEŞİK KALİBRASYONU (hit@{k}, {len(LABELED_TEST_SET)} soru)\n{"="*70}')
+    print(f'\n{"="*70}\nEŞİK KALİBRASYONU (hit@{k}, {total} puanlanabilir / {len(LABELED_TEST_SET)} toplam soru)\n{"="*70}')
     best = max(rows, key=lambda r: r[3])
     for thr, h, t, acc in rows:
         mark = '  ← EN İYİ' if (thr, h, t, acc) == best else ''
         print(f'  min_score={thr:.2f} → hit@{k}={acc:.0%} ({h}/{t}){mark}')
     print(f'\nSeçilen eşik: {best[0]:.2f} (hit@{k}={best[3]:.0%})')
-    return {'thresholds': [list(r) for r in rows], 'best_threshold': best[0],
+    return {'n_total': len(LABELED_TEST_SET), 'n_scored': total,
+            'n_unscored': len(LABELED_TEST_SET) - total,
+            'thresholds': [list(r) for r in rows], 'best_threshold': best[0],
             'best_hit': best[3]}
 def run_chunk_labeling_ab():
     """Makale-düzeyi vs parça-düzeyi ilaç etiketlemesinin hit@8 etkisi."""
@@ -3325,13 +3413,16 @@ def run_all_evaluations(save=True):
     print('\n' + '=' * 92 + '\n14) AI/RAG DİZİNİ VE ARAŞTIRMA SORULARI\n' + '=' * 92)
     research = run_research_index_test()
 
-    report = {'external_exposure': external, 'research_index': research,
+    report = {'run_type': 'offline_eval' if OFFLINE_EVAL else 'live_test',
+              'generated_at_utc': datetime.now(timezone.utc).isoformat(),
+              'external_exposure': external, 'research_index': research,
               'research_evidence_gate_tests': evidence_gate,
               'dose': dose, 'overdose': over, 'validation': val, 'multidrug': multi, 'embedding': emb,
               'labeled_test': labeled, 'faithfulness': faith, 'exposure_guardrail': exposure, 'intent': intent,
               'exposure_rule_tests': {'calibration': exposure, 'teacher': external['teacher'],
                                       'new_external': external['new_external']},
-              'gemini_intent_test': ({'skipped': True} if intent.get('skipped') else {
+              'gemini_intent_test': ({'skipped': True, 'reason': intent.get('skip_reason'),
+                                      'tested_n': 0, 'diagnostics': []} if intent.get('skipped') else {
                   'n': len(INTENT_EVAL_CASES),
                   'tested_n': intent.get('gemini_n'),
                   'raw_accuracy': intent.get('gemini_raw_acc'),
@@ -3339,10 +3430,29 @@ def run_all_evaluations(save=True):
                   'confusion': intent.get('confusion'),
                   'wrong': [x for x in intent.get('wrong', []) if x[0] == 'NIYET'],
               }),
-              'independent_validation': indep, 'threshold_calibration': calib, 'chunk_labeling_ab': ab,
-              'titck_reference': {k: {'summary': v['summary'], 'sources': v['sources']} for k, v in TITCK_REFERENCE.items()}}
+              'automated_reference_comparison': indep,
+              'threshold_calibration': calib, 'chunk_labeling_ab': ab,
+              'titck_reference': {k: {'summary': v['summary'], 'sources': v['sources']} for k, v in TITCK_REFERENCE.items()},
+              'titck_product_evidence': {
+                  'records': TITCK_PRODUCT_EVIDENCE,
+                  'verified_count': sum(bool(x['verified']) for x in TITCK_PRODUCT_EVIDENCE),
+                  'unverified_count': sum(not x['verified'] for x in TITCK_PRODUCT_EVIDENCE),
+                  'clinical_expert_review_required': True,
+                  'review_scope': ['ürün ve formülasyon eşleşmesi', 'yaş/kilo kapsamı',
+                                   'endikasyona özgü doz ve maksimumlar', 'uygulama aralığı',
+                                   'güncel KÜB sürümü ve klinik uygulamaya uygunluk'],
+                  'note': 'Otomatik test veya PDF metin eşlemesi bağımsız hekim/eczacı onayı değildir.'}}
     if save:
         out = PROJECT_DIR / 'degerlendirme_raporu.json'
+        try:
+            previous = json.loads(out.read_text(encoding='utf-8')) if out.exists() else {}
+        except (OSError, json.JSONDecodeError):
+            previous = {}
+        runs = previous.get('evaluation_runs', {})
+        category = 'offline_eval' if OFFLINE_EVAL else 'live_test'
+        # Each category stores only its latest complete run; no mixing across modes.
+        runs[category] = json.loads(json.dumps(report, ensure_ascii=False, default=str))
+        report['evaluation_runs'] = runs
         out.write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding='utf-8')
         print('\nRapor kaydedildi:', out.resolve())
     return report
@@ -3381,6 +3491,6 @@ if __name__ == '__main__':
         run_final_test()
         run_guardrail_tests()
         run_research_example()
-        run_all_evaluations(save=False)
+        run_all_evaluations(save=True)
     else:
         chat()
