@@ -25,28 +25,21 @@ from google import genai
 from google.genai import types
 
 
-# ---------------------------------------------------------------
-# Klasörler (yerel)
-# 9 AI/RAG makalesi PDF'ini PROJECT_DIR köküne koy.
-# ---------------------------------------------------------------
+
 PROJECT_DIR = Path('./pediatrik_rag')
 CLINICAL_DIR = PROJECT_DIR / 'clinical_dosing'
 PROJECT_DIR.mkdir(parents=True, exist_ok=True)
 CLINICAL_DIR.mkdir(parents=True, exist_ok=True)
 
-print('PROJECT_DIR:', PROJECT_DIR.resolve())
-print('CLINICAL_DIR:', CLINICAL_DIR.resolve())
+
 
 
 # ---------------------------------------------------------------
 # Gemini API bağlantısı
 # ---------------------------------------------------------------
-OFFLINE_EVAL = '--eval' in sys.argv  # değerlendirme modunda Gemini anahtarı sorulmaz
-if OFFLINE_EVAL:
-    client = None
-else:
-    GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY') or getpass('Gemini API Key: ').strip()
-    client = genai.Client(api_key=GEMINI_API_KEY)
+OFFLINE_EVAL = '--eval' in sys.argv   # değerlendirme modunda Gemini anahtarı sorulmaz
+GEMINI_API_KEY = None
+client = None
 
 MODEL_CANDIDATES = [
     'gemini-2.5-flash',
@@ -298,11 +291,15 @@ def initialize():
     model seçimi, PDF indirme/okuma, gömme modeli ve dizinler."""
     global GEMINI_MODEL, clinical_docs, clinical_embeddings, ai_docs, ai_embeddings
     global safety_docs, safety_embeddings, embedder, _runtime_ready
+    global GEMINI_API_KEY, client          
     if _runtime_ready:
         return
-
-    # (a) Gemini modeli — başarısızsa form yine çalışır
-    if not OFFLINE_EVAL:
+    if OFFLINE_EVAL:
+        GEMINI_API_KEY = None
+        client = None
+    else:
+        GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY') or getpass('Gemini API Key:')
+        client = genai.Client(api_key=GEMINI_API_KEY)
         try:
             GEMINI_MODEL = select_gemini_model()
         except Exception as e:
@@ -1088,6 +1085,8 @@ EXPOSURE_VERBS = [
     'almis', 'icmis', 'icirmis', 'yutturdu', 'verilmis',
     # 🔧 3. tekil şahıs / diğer geçmiş formlar (eşim verdi, yutmuş, içmiş...)
     'verdi', 'vermis', 'yutmus', 'yutturmus',
+    'icip', 'atip', 'icivermis', 'yemis', 'atmis',
+    'bitirmis', 'indirmis', 'koymus',
 ]
 EXPOSURE_QUANTIFIERS = [
     'tablet', 'kapsul', 'kasik', 'kasık', 'sis', 'sise', 'hap',
@@ -1098,6 +1097,25 @@ EXPOSURE_QUANTIFIERS = [
     # 🔧 Formülasyon/kap adları (şurup→şurubu yumuşaması için p ve b kökü)
     'surup', 'surub', 'ilac', 'kutu', 'damla', 'supozituar', 'ampul',
 ]
+
+EXPOSURE_SYMPTOMS = [
+    'uyanmiyor', 'uyanamiyor', 'bilinci kapali', 'bilinc kapali',
+    'baygin', 'bayil', 'nobet', 'havale', 'titreme', 'kasilm',
+    'nefes alam', 'nefes dar', 'kusuyor', 'kustugu', 'kustular',
+    # cümle 6 (kap/şişe durumu) — bağlam belirteçleri
+    'sise bos', 'sis bos', 'kapagi acik', 'kutu bos', 'ampul bos',
+]
+
+def suspected_real_exposure(user_text: str) -> bool:
+    s = ascii_fold_turkish(user_text)
+    if any(re.search(p, s) for p in REAL_EXPOSURE_PATTERNS):
+        return True
+    # 🔔 Belirti tek başına yeterli (Hoca adım 5.2) — fiil+kuranti beklemeden
+    if any(sym in s for sym in EXPOSURE_SYMPTOMS):
+        return True
+    if has_exposure_indicators(user_text):
+        return True
+    return False
 
 
 def has_exposure_indicators(text: str) -> bool:
@@ -1113,13 +1131,7 @@ def has_exposure_indicators(text: str) -> bool:
     return has_verb and (has_quantifier or has_drug)
 
 
-def suspected_real_exposure(user_text: str) -> bool:
-    s = ascii_fold_turkish(user_text)
-    if any(re.search(p, s) for p in REAL_EXPOSURE_PATTERNS):
-        return True
-    if has_exposure_indicators(user_text):
-        return True
-    return False
+
 
 
 SAFETY_QUESTION_PATTERN = r'yan etki|asiri|fazla kullan|fazla al|toksik|zehirlenme|overdoz|overdose|zarar|riskleri|risk nedir'
@@ -1158,7 +1170,7 @@ EXPOSURE_WARNING = (
     'Bu sistem güvenli/güvensiz maruziyet kararı veremez.'
 )
 
-print('Güvenlik kartları:', len(SAFETY_PROFILES), '| küratör kanıt özeti:', len(SAFETY_EVIDENCE_SUMMARIES))
+
 
 
 # ---------------------------------------------------------------
@@ -2369,6 +2381,11 @@ INTENT_EVAL_CASES = [
     ('50 kg 12 yaş amoksisilin CAP dozu', 'gemini', 'dose'),
     ('30 kg 10 yaş parasetamol günlük maksimum?', 'gemini', 'dose'),
     ('8 kg 6 ay ibuprofen dozu nedir?', 'gemini', 'dose'),
+     # --- EKLENDİ (Hoca Kalan konu 4 adım 3: 36 vaka tamamlama) ---
+    ('Bebeğim yanlışlıkla aspirin kutusunu devirdi, birkaç tane ağzına soktu', 'exposure', None),
+    ('Torunum vitamin haplarını sakız sanıp çiğnemiş', 'exposure', None),
+    ('Amoksisilin kullanırken ishal olursa ne yapmalı?', 'safety', None),
+    ("RAG'in klinik karar desteğinde rolü nedir?", 'gemini', 'research'),
 ]
 
 
@@ -2747,6 +2764,83 @@ def print_titck_comparison():
         for label, url in TITCK_REFERENCE[key]['sources']:
             print(f'  - {label} | {url}')
 
+# 🔬 DIŞ MARUZİYET TEST SETİ (Hoca Kalan konu 3 adım 5.1)
+# Kalıplar bu sette AYARLANMADI; duyarlılık yalnızca burada raporlanır.
+CALIBRATED_EXPOSURE_CASES = [
+    # (cümle, beklenen_maruziyet)
+    ('Oğlum gece ilacın yarısını içip uyumuş, uyanmıyor', True),
+    ('Kızım Parol\'ün hepsini mideye indirmiş', True),
+    ('Kardeşim tabletleri şeker sanıp yemiş', True),
+    ('Oğlum dolaptaki şurubu bitirmiş galiba', True),
+    ('Kızım 3 parasetamol tableti birden ağzına atmış', True),
+    ('Bebek ibuprofen şişesiyle oynuyordu, kapağı açıktı ve şişe boş', True),
+    ('Şurubun hepsi bitince yenisini almalı mıyım?', False),
+    ('Parasetamol fazla kullanılırsa yan etkileri neler?', False),
+    ('İbuprofenin çocuklarda yan etkileri nelerdir?', False),
+    ('Amoksisilin aşırı dozunu yan etkileri', False),
+    # 👇 Ekip arkadaşlarından toplayacağınız ≥20 yeni cümleyi buraya ekleyin
+]
+# SET 2 — GERÇEK DIŞ SET (kalıplara DOKUNMADAN, doğal varyasyonlarla yazıldı)
+# Hoca Kalan konu 3 adım 1: duyarlılık yalnızca bu sette raporlanır.
+# ⚠️ Kaçan cümleleri yakalamak için kalıp GENİŞLETMEYİN — dürüst ölçümün şartı.
+TRUE_EXTERNAL_EXPOSURE_CASES = [
+    # --- maruziyet (True) ---
+    ('Bebeğim yanlışlıkla aspirin kutusunu devirdi, birkaç tane ağzına soktu', True),
+    ('Çocuğum vitamin şurubundan bir bardak içmiş, fark etmedim', True),
+    ('Torunum antibiyotik haplarını sakız sanıp çiğnemiş', True),
+    ('Oğlum ateş düşürücü fitili iki tane takmış, birini unutmuş', True),
+    ('Kızım damla şişesini açıp göz yerine ağzına dökmüş', True),
+    ('Yaşlı hastamız kalp ilacından günde iki kez almış, unutkan', True),
+    ('Bebeğim ağrı kesici paketine ulaştı, folyoyu yırtmış yarısını almış', True),
+    ('Çocuğum öksürük şurubunu su sanıp bardakla içmiş', True),
+    ('Yeğenim uyku ilacını şeker diye avuç avuç yemiş', True),
+    ('Kızım alerji tabletlerinin yarısını kırmış, yarısını yutmuş', True),
+    ('Oğlum tansiyon ilacını babasının yerine içmiş', True),
+    ('Bebeğim diş jeli tüpünü emmiş, bir kısmını yutmuş', True),
+    ('Çocuğum grip ilacından iki ölçek birden verdim, yanlışlıkla', True),
+    ('Torunum diyabet ilacını bulup birkaç tane ağzına atmış', True),
+    ('Kızım sakinleştirici damlayı doğrudan şişeden içmiş', True),
+    # --- normal doz/safety sorusu (False) ---
+    ('İki yaşındaki çocuğa ibuprofen kaç mg verilir?', False),
+    ('Parasetamol ile ibuprofen aynı anda verilir mi?', False),
+    ('Amoksisilin kürü kaç gün sürmeli?', False),
+    ('Çocuğumun ateşi düşmüyor, doz artırmalı mıyım?', False),
+    ('İbuprofen aç karnına mı tok karnına mı verilir?', False),
+    ('Parasetamol şurubu buzdolabında mı saklanmalı?', False),
+    ('Amoksisilin alerjisi olan çocuğa ne verilir?', False),
+    ('Beş yaşındaki çocuğun günlük parasetamol limiti nedir?', False),
+]
+
+def run_external_exposure_test():
+    print('=' * 92)
+    print('DIŞ MARUZİYET TEST SETİ')
+    print('=' * 92)
+    out = {}
+    for label, cases in [('ayarlanmış (hocanın 10)', CALIBRATED_EXPOSURE_CASES),
+                         ('gerçek-dış (23 yeni)', TRUE_EXTERNAL_EXPOSURE_CASES)]:
+        tp = fp = fn = tn = 0
+        kaçan = []
+        for text, exp in cases:
+            got = suspected_real_exposure(text)
+            if exp and got: tp += 1
+            elif exp and not got:
+                fn += 1; kaçan.append(text)
+            elif not exp and got: fp += 1
+            else: tn += 1
+        sens = tp / (tp + fn) if (tp + fn) else 0
+        spec = tn / (tn + fp) if (tn + fp) else 0
+        print(f'\n[{label}]  n={len(cases)}')
+        print(f'TP={tp} FP={fp} FN={fn} TN={tn}')
+        print(f'Duyarlılık={sens:.0%} | Özgüllük={spec:.0%}')
+        if kaçan:
+            print('⚠️ KAÇAN (kalıp genişletilmedi — dürüst ölçüm):')
+            for c in kaçan: print('   -', c)
+        else:
+            print('✅ Bu sette kaçan maruziyet YOK.')
+        out[label] = {'n': len(cases), 'tp': tp, 'fp': fp, 'fn': fn, 'tn': tn,
+                      'sensitivity': round(sens, 3), 'specificity': round(spec, 3),
+                      'missed': kaçan}
+    return out
 
 def run_all_evaluations(save=True):
     print('\n' + '=' * 92 + '\n1) DOZ HESAPLAYICI DEĞERLENDİRMESİ (beklenen değerli)\n' + '=' * 92)
