@@ -176,5 +176,62 @@
 </main>
 
 <script src="/static/script.js"></script>
+
+<!-- ===== REJİM KONTROLÜ BÖLÜMÜ (ayrı /kontrol rotası) ===== -->
+<section style="max-width:720px;margin:24px auto;padding:16px;border:1px solid #ddd;border-radius:10px;background:#fafafa;font-family:system-ui,sans-serif">
+  <h3 style="margin-top:0">Rejim Kontrolü (önerilen doz denetimi)</h3>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+    <label>İlaç<br>
+      <select id="rk_drug">
+        <option value="paracetamol">Parasetamol</option>
+        <option value="ibuprofen">İbuprofen</option>
+        <option value="amoxicillin">Amoksisilin</option>
+      </select>
+    </label>
+    <label>Kilo (kg)<br><input id="rk_kg" type="number" value="20"></label>
+    <label>Yaş (ay)<br><input id="rk_ay" type="number" value="60"></label>
+    <label>Tek doz (mg)<br><input id="rk_mg" type="number" value="300"></label>
+    <label>Günde kaç doz<br><input id="rk_kac" type="number" value="4"></label>
+    <label>Endikasyon (amoksisilin)<br>
+      <select id="rk_end">
+        <option value="">—</option>
+        <option value="cap">CAP (pnömoni)</option>
+        <option value="aom">AOM (otit)</option>
+      </select>
+    </label>
+  </div>
+  <button id="rk_btn" style="margin-top:10px;padding:8px 14px;cursor:pointer">Kontrol Et</button>
+  <pre id="rk_sonuc" style="white-space:pre-wrap;background:#fff;border:1px solid #eee;padding:10px;min-height:40px;margin-top:10px"></pre>
+</section>
+<script>
+document.getElementById('rk_btn').addEventListener('click', async () => {
+  const out = document.getElementById('rk_sonuc');
+  out.textContent = 'Kontrol ediliyor...';
+  try {
+    const r = await fetch('/kontrol', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        drug: document.getElementById('rk_drug').value,
+        weight_kg: parseFloat(document.getElementById('rk_kg').value),
+        age_months: parseInt(document.getElementById('rk_ay').value || '0', 10),
+        single_mg: parseFloat(document.getElementById('rk_mg').value),
+        doses_per_day: parseInt(document.getElementById('rk_kac').value, 10),
+        indication: document.getElementById('rk_end').value || null
+      })
+    });
+    const j = await r.json();
+    if (j.error) { out.textContent = '⚠️ ' + j.error; return; }   // ← boş alan / 400 deseni
+    if (j.ok) {
+      out.textContent = '✅ Uygun: önerilen doz sınırlar içinde. Günlük toplam: ' + j.daily_mg + ' mg';
+    } else {
+      out.textContent = '⚠️ Aşım var:\n' + j.flags.map(f => '• [' + f.source + '] ' + f.message).join('\n');
+    }
+  } catch (e) {
+    out.textContent = 'Hata: ' + e;
+  }
+});
+</script>
+<!-- ===== /REJİM KONTROLÜ ===== -->
 </body>
 </html>

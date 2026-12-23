@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, jsonify
 
-from Proje import academic_pediatric_agent, compute_dose_from_structured_data, initialize
+from Proje import academic_pediatric_agent, compute_dose_from_structured_data, initialize, check_proposed_regimen
 initialize()
 
 app = Flask(__name__)
@@ -84,6 +84,22 @@ def soru():
         return hata('Sunucu hatası oluştu. Lütfen tekrar deneyin.', 500)
 
     return jsonify(cevap)
+
+@app.route('/kontrol', methods=['POST'])
+def kontrol():
+    """Önerilen doz rejiminin ayrı denetim rotası (check_proposed_regimen)."""
+    data = request.get_json(silent=True) or {}
+    try:
+        drug = str(data.get('drug') or '').strip().lower()
+        weight_kg = float(data.get('weight_kg'))
+        age_months = int(data.get('age_months') or 0)
+        single_mg = float(data.get('single_mg'))
+        doses_per_day = int(data.get('doses_per_day'))
+    except (TypeError, ValueError):
+        return hata('drug, weight_kg, single_mg, doses_per_day alanları zorunludur.')
+    indication = str(data.get('indication') or '').strip().lower() or None
+    return jsonify(check_proposed_regimen(
+        drug, weight_kg, age_months, single_mg, doses_per_day, indication))
 
 
 if __name__ == "__main__":
