@@ -54,7 +54,7 @@ Temel tasarım kararı: **LLM doz hesaplamaz.** Sayısal doz Python kurallarınd
 
 ## Flask arayüzü ve kullanıcı akışları
 
-Flask uygulaması `app.py` içindedir. `templates/index.html`, `static/style.css` ve `static/script.js` arayüzü oluşturur. Ana sayfada yapılandırılmış doz formu ve serbest metin soru alanı bulunur. `POST /hesapla` yaş, yaş birimi, kilo, ilaç ve amoksisilin için endikasyon verilerini alır; `POST /soru` serbest metin akışını `academic_pediatric_agent` işlevine iletir. Girdi sınırları yaş için 0–18 yıl (0–215 ay), kilo için 0–150 kg; soru uzunluğu en fazla 2000 karakterdir.
+Flask uygulaması `app.py` içindedir. `templates/index.html`, `static/style.css` ve `static/script.js` arayüzü oluşturur. Ana sayfada yapılandırılmış doz formu ve serbest metin soru alanı bulunur. `POST /hesapla` yaş, yaş birimi, kilo, ilaç ve amoksisilin için endikasyon verilerini alır; `POST /soru` serbest metin akışını `academic_pediatric_agent` işlevine iletir. `POST /kontrol` (arayüzde "Rejim Kontrolü" bölümü) önerilen tek dozu ve günlük doz sayısını sınırlarla karşılaştırır; geçersiz girdiyi reddeder, yaş/kilo sınırlarında uyarır. Düşük dozu denetlemez. Girdi sınırları yaş için 0–18 yıl (0–215 ay), kilo için 0–150 kg; soru uzunluğu en fazla 2000 karakterdir.
 
 ## Sistem mimarisi
 
@@ -66,7 +66,7 @@ Görsel kavramsal mimariyi gösterir; kodun birebir servis/topoloji diyagramı d
 
 PDF metni `pypdf` ile çıkarılır, metin parçalarına (chunk) ayrılır ve her parçanın kaynak, başlık ve sayfa bilgisi metaveri olarak tutulur. Klinik ve AI/RAG belgeleri ayrı kümelerde işlenir. Çok dilli `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` modeli normalize edilmiş vektörler üretir. Sorgu vektörleriyle benzerlik sıralaması yapılır; sonuçlar kaynak pasajları ve bağlantı bilgileriyle sunulur. AI/RAG kümesinde kaynak çeşitliliği sınırı uygulanır. AI/RAG parçalama token tabanlıdır: güncel raporda en uzun parça 113 token, model sınırı 128 ve sınırı aşan parça oranı %0 ölçülmüştür.
 
-Güncel raporda klinik küme 1.303, AI/RAG kümesi 1.827 chunk olarak verilmiştir; AI/RAG embedding sayısı 1.827'dir. Kod embeddingleri `.npz` dosyalarında önbelleğe alabilir ve çalışma sırasında belleğe yükler. Bu, kalıcı/harici vektör veri tabanı olduğu anlamına gelmez.
+Güncel raporda klinik küme 1.304, AI/RAG kümesi 1.824 chunk olarak verilmiştir; AI/RAG embedding sayısı 1.824'tür. Kod embeddingleri `.npz` dosyalarında önbelleğe alabilir ve çalışma sırasında belleğe yükler. Bu, kalıcı/harici vektör veri tabanı olduğu anlamına gelmez.
 
 ## Literatür kaynakları (15)
 
@@ -99,7 +99,7 @@ Olası gerçekleşmiş maruziyet/aşırı doz anlatımı doz hesaplama akışın
 
 ```
 .
-├── app.py                 # Flask uygulaması (/, /hesapla, /soru)
+├── app.py                 # Flask uygulaması (/, /hesapla, /soru, /kontrol)
 ├── Proje.py               # RAG, doz hesaplayıcı, TİTCK kontrolü, Gemini ajanı, testler
 ├── requirements.txt
 ├── templates/
@@ -108,6 +108,7 @@ Olası gerçekleşmiş maruziyet/aşırı doz anlatımı doz hesaplama akışın
 │   ├── script.js
 │   └── style.css
 ├── test_research_evidence.py
+├── test_faithfulness_audit.py
 └── pediatrik_rag/
     ├── degerlendirme_raporu.json
     ├── *.pdf              # 9 AI/RAG/LLM makalesi
@@ -171,6 +172,7 @@ python Proje.py --eval    # değerlendirme raporu (Gemini gerekmez)
 | `GET` | `/` | Web arayüzü |
 | `POST` | `/hesapla` | `yas`, `yas_birimi` (`yil`/`ay`), `kilo`, `ilac`, `endikasyon` (amoksisilin için `cap`/`aom`) ile doz hesaplar |
 | `POST` | `/soru` | Serbest metin soru (en fazla 2000 karakter) |
+| `POST` | `/kontrol` | `drug` (`paracetamol`/`ibuprofen`/`amoxicillin`), `weight_kg`, `age_months`, `single_mg`, `doses_per_day`, `indication` (amoksisilin için `cap`/`aom`) ile önerilen rejimi denetler |
 
 Giriş sınırları: yaş 0–18 yıl (veya 0–215 ay), kilo 0–150 kg.
 
@@ -193,15 +195,15 @@ Python, Flask, Google Gemini (`google-genai`), `sentence-transformers`, PyTorch,
 | Dış set (23 cümle) | İlk ölçüm %73 → kalıp genişletme sonrası %100 (bağımsız sayılmaz) |
 | Bağımsız TİTCK KÜB doğrulama | 8/8 = %100 |
 | Niyet sınıflandırma | 36 vaka: guard %100, Gemini ham %100 (17/17), nihai %100 |
-| Sayısal sadakat | 66/66 = %100 |
+| Sayısal sadakat (eski kabul kuralı) | 66/66 = %100 |
 | Çoklu ilaç vakaları | 11/11 |
-| Benzerlik eşiği kalibrasyonu | 0.10–0.40 düz, hit@8=%100 (18/18); seçilen 0.10 |
+| Benzerlik eşiği kalibrasyonu | 0.10–0.40 arasında sonuç değişmedi, hit@8=%100 (18/18); ayırt edici değil. Kodda kullanılan eşik: 0.25 |
 | Bağımsız doz doğrulama (Excel) | 64/64 = %100 |
 | Import yan etkisi | 0 (anahtar/print/client yok) |
 
 Etiketli RAG kümesinde 20 sorunun 18'i değerlendirilebilir: Türkçe 10/11, İngilizce 8/9. İki soru beklenen kaynak etiketi bulunmadığı için puanlanabilir kümenin dışında kalır. Hit@8, beklenen makalenin ilk sekizde bulunup bulunmadığını; MRR (Mean Reciprocal Rank), bulunduğu sıranın tersini ortalama olarak ölçer. %100 hit@8 klinik yanıtların doğruluğunu değil, bu kümedeki kaynak getirimini gösterir.
 
-Sayısal sadakatteki **64/64**, 20 test vakasının Gemini açıklamalarında eski regex'in çıkardığı toplam 64 sayının eski kabul koşullarından geçtiğini bildirir. Bu ölçüm klinik doz doğruluğu, kaynak doğruluğu veya bağımsız klinik doğrulama değildir. Yeni denetim mekanizması ham açıklamaları ve birim/kategori ayrıntılarını kaydedecek şekilde geliştirilmiştir; ancak 22 Aralık 2026 tarihli canlı test çıktısında bu yeni mekanizmanın sonucu bulunmadığından yeni ölçüm için doğrulanmış bir oran raporlanmamaktadır. Canlı Gemini sonuçları servis/model yanıtlarına göre tekrar çalıştırmalarda değişebilir.
+Sayısal sadakatteki **66/66**, 20 test vakasının Gemini açıklamalarından çıkarılan 66 sayının eski kabul kuralından geçtiğini bildirir. Bu ölçüm klinik doz doğruluğu, kaynak doğruluğu veya bağımsız klinik doğrulama değildir. Birim/kategori ayrımlı yeni denetim mekanizmasıyla ölçülmüş bir oran henüz raporlanmamaktadır. Canlı Gemini sonuçları servis/model yanıtlarına göre tekrar çalıştırmalarda değişebilir.
 
 ## Sınırlamalar ve gelecek çalışmalar
 
@@ -210,6 +212,7 @@ Sayısal sadakatteki **64/64**, 20 test vakasının Gemini açıklamalarında es
 - Ürün formülasyonu ve hacim/mL hesabı kapsam dışıdır.
 - İlaç etkileşimleri kapsamlı değerlendirilmez; alerji ve hastaya özgü tüm kontrendikasyonlar ele alınmaz.
 - TİTCK KÜB/KT özetleri seçilmiş ürünlere aittir; uzman incelemesi yapılmamıştır.
+- 40 kg üstü tavanlar (ibuprofen 400/1600 mg, amoksisilin 3000 mg) KÜB ifadelerinden türetilmiştir, doğrudan alıntı değildir. İbuprofen 1600 mg türetmesi juvenil romatoid artrit dozuna (40 mg/kg/gün) dayanır; ağrı/ateş için kullanılan günlük sınır 30 mg/kg'dır.
 - RAG ve test sonuçları sınırlı test kümelerine bağlıdır, klinik doğruluk kanıtı değildir.
 - Gelecekte kaynak/ilaç kapsamı genişletilebilir; uzman incelemesi ve bağımsız klinik değerlendirme ayrıca gereklidir.
 
