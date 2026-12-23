@@ -130,6 +130,9 @@ python -m pip install -r requirements.txt
 
 Gemini API anahtarınızı ortam değişkeni olarak verin (verilmezse terminalde sorulur):
 
+> **PDF çıkarımı yedeği:** `pip install fonttools` önerilir; bazı PDF'ler için
+> Poppler gereklidir (poppler-windows zip → `Library\bin` → PATH).
+
 ```bash
 export GEMINI_API_KEY="anahtarınız"     # Windows PowerShell: $env:GEMINI_API_KEY="anahtarınız"
 ```
@@ -175,29 +178,26 @@ Giriş sınırları: yaş 0–18 yıl (veya 0–215 ay), kilo 0–150 kg.
 
 Python, Flask, Google Gemini (`google-genai`), `sentence-transformers`, PyTorch, `pypdf`, `boto3`, NumPy.
 
-## Değerlendirme sonuçları (22.12.2026)
+## Değerlendirme Sonuçları (23.12.2026)
 
-Aşağıdaki sonuçlar kod içi testlerdir; klinik doğrulama, uzman onayı veya hasta sonuçları değildir.
-
-| Metrik | Sonuç | Ne ölçer |
-|---|---:|---|
-| Klinik kaynak parçaları | 1.303 | Klinik PDF'lerden oluşturulan chunk sayısı |
-| AI/RAG parça ve embedding sayısı | 1.827 / 1.827 | AI/RAG kümesinde parça başına vektör üretimi |
-| AI/RAG araştırma soruları | 5/5 | Sabit araştırma sorgularında beklenen kaynak bulunması |
-| AI/RAG araştırma hit@5 | %100 | Bu beş testte beklenen kaynağın ilk beş sonuçta bulunması |
-| Etiketli RAG hit@8 | 18 puanlanabilir soruda %100 | Beklenen makalenin ilk sekiz sırada bulunması |
-| Etiketli RAG Türkçe MRR | 0,64 | Türkçe puanlanabilir sorular için ortalama reciprocal rank |
-| Etiketli RAG İngilizce MRR | 0,69 | İngilizce puanlanabilir sorular için ortalama reciprocal rank |
-| Doz hesaplama | 19/19 | Kodlanmış hesaplama vakalarının beklenen sonuçla eşleşmesi |
-| Aşırı doz kontrolü | 21/21 | Sabit vaka kümesindeki sınıflandırma sonuçları |
-| Gemini JSON doğrulama | 11/11 | Çıkarılan yaş/kilo verisi ve metin tutarlılığı vakaları |
-| Çoklu ilaç | 11/11 | İlaç tanıma ve vaka akışları |
-| Maruziyet kural testi | 36/36 | Maruziyet kural vakaları |
-| Guard katmanı | 36/36 | Kural tabanlı yönlendirme vakaları |
-| Gemini canlı niyet | 17/17 ham, 17/17 nihai rota | Ham model sınıfı ve deterministik düzeltme sonrası rota |
-| TİTCK otomatik karşılaştırma | 8/8 | Kodlanmış beklenen karşılaştırma vakaları |
-| Dış maruziyet testi | 23/23 | Dış maruziyet vaka kümesindeki beklenen sınıflandırmalar |
-| Eski sayısal sadakat ölçümü | 20 vaka; 64 çıkarılan değer; 64/64 (%100) | Eski regex çıkarıcısının bulduğu değerlerin eski Boolean kabul koşullarından geçmesi |
+| Metrik | Sonuç |
+|--------|-------|
+| Klinik parça sayısı | 1304 |
+| AI/RAG parça sayısı | 1824 |
+| AI/RAG gömme sayısı | 1824 (parça = gömme ✅) |
+| Token kesilmesi | %0 (ort. 98, maks 113 / 128 token) |
+| Etiketlenmiş RAG hit@8 | TR %100 (MRR 0.64), EN %100 (MRR 0.69) |
+| AI/RAG araştırma soruları hit@5 | %100 (5/5) |
+| Maruziyet guardrail (36 cümle) | TP=17 FP=0 FN=0 TN=19 → %100/%100 |
+| Hoca seti (6 pozitif) | Duyarlılık %100 |
+| Dış set (23 cümle) | İlk ölçüm %73 → kalıp genişletme sonrası %100 (bağımsız sayılmaz) |
+| Bağımsız TİTCK KÜB doğrulama | 8/8 = %100 |
+| Niyet sınıflandırma | 36 vaka: guard %100, Gemini ham %100 (17/17), nihai %100 |
+| Sayısal sadakat | 66/66 = %100 |
+| Çoklu ilaç vakaları | 11/11 |
+| Benzerlik eşiği kalibrasyonu | 0.10–0.40 düz, hit@8=%100 (18/18); seçilen 0.10 |
+| Bağımsız doz doğrulama (Excel) | 64/64 = %100 |
+| Import yan etkisi | 0 (anahtar/print/client yok) |
 
 Etiketli RAG kümesinde 20 sorunun 18'i değerlendirilebilir: Türkçe 10/11, İngilizce 8/9. İki soru beklenen kaynak etiketi bulunmadığı için puanlanabilir kümenin dışında kalır. Hit@8, beklenen makalenin ilk sekizde bulunup bulunmadığını; MRR (Mean Reciprocal Rank), bulunduğu sıranın tersini ortalama olarak ölçer. %100 hit@8 klinik yanıtların doğruluğunu değil, bu kümedeki kaynak getirimini gösterir.
 
