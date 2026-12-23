@@ -999,10 +999,41 @@ def check_proposed_regimen(drug: str, weight_kg: float, age_months: int,
         single_mg: float, doses_per_day: int, indication: Optional[str] = None):
     """Kullanıcının/hekimin önerdiği dozun tek doz ve günlük sınırları aşıp aşmadığını denetler."""
     flags = []
-    daily = single_mg * doses_per_day
 
     def flag(code, msg, source):
         flags.append({'code': code, 'message': msg, 'source': source})
+
+    # Girdi denetimi: geçersiz değerle sınır kontrolü yapılmaz.
+    error = None
+    if drug not in ('paracetamol', 'ibuprofen', 'amoxicillin'):
+        error = 'Desteklenmeyen ilaç.'
+    elif weight_kg is None or not 0 < weight_kg <= 150:
+        error = 'Kilo 0-150 kg arasında olmalıdır.'
+    elif age_months is None or not 0 <= age_months < 216:
+        error = 'Yaş 0-215 ay arasında olmalıdır.'
+    elif single_mg is None or not 0 < single_mg < float('inf'):
+        error = 'Tek doz pozitif bir sayı olmalıdır.'
+    elif doses_per_day is None or not 1 <= doses_per_day <= 24 or doses_per_day != int(doses_per_day):
+        error = 'Günlük doz sayısı 1-24 arasında tam sayı olmalıdır.'
+    elif drug == 'amoxicillin' and indication not in ('cap', 'aom'):
+        error = 'Amoksisilin için endikasyon (cap/aom) gerekli.'
+    if error:
+        flag('INVALID_INPUT', error, 'sistem')
+        return {'ok': False, 'error': error, 'daily_mg': None, 'flags': flags}
+
+    daily = single_mg * doses_per_day
+
+    # Yaş/kilo alt sınırları
+    if age_months < 3:
+        flag('AGE_UNSUPPORTED', '3 ay altı bebeklerde prototip doz değerlendirmesi yapmaz.', 'sistem')
+    if drug == 'paracetamol' and weight_kg < TITCK_REFERENCE['paracetamol']['contraindicated_below_kg']:
+        flag('WEIGHT_TITCK', 'Bir KÜB\'de 4 kg altında kullanım kontrendikedir.', 'TİTCK')
+    if drug == 'ibuprofen':
+        t = TITCK_REFERENCE['ibuprofen']
+        if age_months < t['min_age_months'] or weight_kg < t['min_weight_kg']:
+            flag('AGE_WEIGHT_TITCK', f"KÜB: ibuprofen {t['min_age_months']} ay ve {t['min_weight_kg']} kg altında önerilmez.", 'TİTCK')
+    if drug == 'amoxicillin' and doses_per_day > 3:
+        flag('FREQ_AMOX', f'Günde {doses_per_day} doz > 3 (en sık 8 saatte bir)', 'sistem')
 
     if drug == 'paracetamol':
         r = DOSE_RULES['paracetamol']
@@ -1041,19 +1072,14 @@ def check_proposed_regimen(drug: str, weight_kg: float, age_months: int,
                 flag('SINGLE_PMC', f"Tek doz {single_mg} mg > {lim:.0f} mg (45 mg/kg ve günlük tavan / 2)", 'PMC')
             if daily > r['daily_absolute_max_mg'] + 1e-9:
                 flag('DAILY_ABS_PMC', f"Günlük {daily} mg > {r['daily_absolute_max_mg']} mg (mutlak üst sınır)", 'PMC')
-        elif indication == 'aom':
+        else:
             r = DOSE_RULES['amoxicillin_aom']
             lim = min(weight_kg * r['high_daily_mgkg_max'], r['over40kg_daily_max_mg'])
             if daily > lim + 1e-9:
                 flag('DAILY_PMC', f"Günlük {daily} mg > {lim:.0f} mg (90 mg/kg/gün, mutlak tavan 3000 mg)", 'PMC')
-        else:
-            flag('NO_INDICATION', 'Amoksisilin için endikasyon (cap/aom) gerekli', 'sistem')
         hi = TITCK_REFERENCE['amoxicillin']['daily_mgkg_range_under40kg'][1]
         if weight_kg < 40 and daily > weight_kg * hi + 1e-9:
             flag('DAILY_TITCK', f"Günlük {daily} mg > {weight_kg * hi:.0f} mg ({hi} mg/kg/gün KÜB üst sınırı)", 'TİTCK')
-
-    else:
-        flag('UNSUPPORTED_DRUG', 'Desteklenmeyen ilaç', 'sistem')
 
     return {'ok': not flags, 'daily_mg': daily, 'flags': flags}
 REGIMEN_MG_RE = re.compile(r'(\d+(?:[.,]\d+)?)\s*mg\b')
@@ -1092,11 +1118,13 @@ def regimen_check_response(user_text: str, top_k: int = 4):
     elif re.search(r'\bcap\b|pnomoni', s):
         ind = 'cap'
     res = check_proposed_regimen(drug, w, a, single, n, ind)
+    if res.get('error'):
+        return {'ok': False, 'intent': 'regimen_check', 'error': res['error'], 'disclaimer': DISCLAIMER}
     lines = [f'Önerilen rejim: {single:g} mg × {n}/gün = {res["daily_mg"]:g} mg/gün ({drug}), {w:g} kg, {a} ay.']
     if res['ok']:
-        lines.append('✅ Bu rejim PMC ve TİTCK sınırları içinde görünüyor.')
+        lines.append('✅ Kontrol edilen sınırlarda aşım bulunmadı (düşük doz denetlenmez).')
     else:
-        lines.append('⚠️ Sınır aşımı tespit edildi:')
+        lines.append('⚠️ Uyarı tespit edildi:')
         lines += ['- ' + f['message'] + f' (kaynak: {f["source"]})' for f in res['flags']]
         lines.append('Bu miktar gerçekten alındıysa ve sınırları aşıyorsa 114 Ulusal Zehir Danışma Merkezi ile görüşün.')
     lines.append(DISCLAIMER)
@@ -3117,6 +3145,35 @@ def extract_mg_values(text: str):
     return vals
 
 
+def extract_mg_value_records(text: str):
+    """Eski çıkarım sırasını koruyarak bulunan her sayının izini döndürür."""
+    records = []
+    # Aralık uçları, eski extractor'ın eklediği sırada.
+    for m in MG_RANGE_RE.finditer(text):
+        for group in (1, 2):
+            records.append({'value': float(m.group(group).replace(',', '.')),
+                            'unit': 'mg', 'original': m.group(0),
+                            'span': [m.start(group), m.end(group)]})
+    # Tek mg değerleri: eski davranışla aynı şekilde değer bazında tekilleştirilir.
+    seen = [r['value'] for r in records]
+    for m in MG_SINGLE_RE.finditer(text):
+        value = float(m.group(1).replace(',', '.'))
+        if value not in seen:
+            records.append({'value': value, 'unit': 'mg', 'original': m.group(0),
+                            'span': [m.start(1), m.end(1)]})
+            seen.append(value)
+    for m in MGKG_RE.finditer(text):
+        records.append({'value': float(m.group(1).replace(',', '.')),
+                        'unit': 'mg/kg', 'original': m.group(0),
+                        'span': [m.start(1), m.end(1)]})
+    for m in GRAM_RE.finditer(text):
+        grams = float(m.group(1).replace(',', '.'))
+        records.append({'value': grams, 'legacy_value': grams * 1000,
+                        'unit': 'g', 'original': m.group(0),
+                        'span': [m.start(1), m.end(1)]})
+    return records
+
+
 def build_allowed_values(final_range: dict) -> set:
     """final_range'deki tüm izin verilen sayıları set olarak döndürür."""
     allowed = set()
@@ -3137,6 +3194,29 @@ def is_faithful(value: float, allowed: set, tol: float = 0.05) -> bool:
     if value in (10, 15, 30, 60, 40, 45, 50, 80, 90, 5, 10, 20):
         return True
     return False
+
+
+def classify_faithfulness_value(record: dict, allowed: set, tol: float = 0.05):
+    """Return independent, unit-aware categories plus an explicit primary result."""
+    value, unit = record['value'], record['unit']
+    # Mass can be compared after converting g to mg. mg/kg is dimensionally distinct.
+    mass_value = value * 1000 if unit == 'g' else value
+    mass_unit = unit in ('mg', 'g')
+    exact = mass_unit and any(mass_value == a for a in allowed)
+    tolerance = mass_unit and any(
+        abs(mass_value - a) <= max(tol * a, 1.0) for a in allowed)
+    fixed = unit == 'mg/kg' and value in (10, 15, 30, 60, 40, 45, 50, 80, 90, 5, 20)
+    categories = {'exact_match': bool(exact), 'tolerance_match': bool(tolerance),
+                  'fixed_mg_per_kg_rule_match': bool(fixed)}
+    # Exact > tolerance > fixed rule. This priority affects only the label, not acceptance.
+    primary = next((name for name in ('exact_match', 'tolerance_match',
+                                      'fixed_mg_per_kg_rule_match') if categories[name]),
+                   'unmatched')
+    categories['unmatched'] = primary == 'unmatched'
+    return {'categories': categories, 'primary_category': primary,
+            'category_match_count': sum(categories[k] for k in
+                ('exact_match', 'tolerance_match', 'fixed_mg_per_kg_rule_match')),
+            'legacy_accepted': is_faithful(record.get('legacy_value', value), allowed, tol)}
 
 
 # 20 vakalık sadakat test seti
@@ -3170,15 +3250,22 @@ def run_faithfulness_test(verbose=True):
         reason = GEMINI_SKIP_REASON or 'Gemini kullanılabilir değil.'
         print(f'\n⏭️ SAYISAL SADAKAT TESTİ atlandı: {reason}')
         return {'total': 0, 'faithful': 0, 'rate': 0, 'details': [],
+                'planned_cases': len(FAITHFULNESS_CASES), 'completed_cases': 0,
+                'failed_cases': len(FAITHFULNESS_CASES),
                 'skipped': True, 'reason': reason}
     
     total_vals = 0
     faithful_vals = 0
     details = []
-    for drug, w, age, ind in FAITHFULNESS_CASES:
+    completed_cases = 0
+    for case_index, (drug, w, age, ind) in enumerate(FAITHFULNESS_CASES, 1):
         internal = ind
         calc = calculate_academic_dose(drug, float(w), int(age), internal)
         if not calc.get('ok'):
+            details.append({'case_id': case_index, 'drug': drug, 'w': w, 'age': age,
+                            'status': 'failed',
+                            'error': f'Clinical calculation failed: {calc.get("error", "unknown error")}',
+                            'raw_explanation': None, 'values': []})
             continue
         tc = titck_check(drug, float(w), int(age), calc)
         fr = compute_final_range(calc, tc)
@@ -3190,15 +3277,33 @@ def run_faithfulness_test(verbose=True):
                 f'{w} kg {age} ay için {drug} dozu', parsed, calc, hits, fr)
         except Exception as e:
             print(f'❌ HATA [{drug} {w}kg]: {str(e)[:100]}')
-            details.append({'drug': drug, 'w': w, 'age': age, 'error': str(e)[:60]})
+            details.append({'case_id': case_index, 'drug': drug, 'w': w, 'age': age,
+                            'status': 'failed', 'error': str(e)[:300],
+                            'raw_explanation': None, 'values': []})
             continue
-        vals = extract_mg_values(explanation)
+        completed_cases += 1
+        records = extract_mg_value_records(explanation)
+        vals = [r.get('legacy_value', r['value']) for r in records]
         ok = sum(1 for v in vals if is_faithful(v, allowed))
         total_vals += len(vals)
         faithful_vals += ok
         bad = [v for v in vals if not is_faithful(v, allowed)]
-        details.append({'drug': drug, 'w': w, 'age': age,
-                        'n_vals': len(vals), 'faithful': ok, 'bad': bad[:5]})
+        value_details = []
+        for record in records:
+            start, end = record.pop('span')
+            classification = classify_faithfulness_value(record, allowed)
+            # Flag dimensional ambiguity when a legacy pass relies on numeric equality
+            # across mg/kg and mg or the unit-aware result rejects it.
+            value_details.append({**record, 'case_id': case_index, 'drug': drug,
+                                  'source_span': explanation[max(0, start - 45):min(len(explanation), end + 45)],
+                                  **classification,
+                                  'unit_or_context_mismatch':
+                                      classification['legacy_accepted'] and
+                                      classification['primary_category'] == 'unmatched'})
+        details.append({'case_id': case_index, 'drug': drug, 'w': w, 'age': age,
+                        'status': 'completed', 'raw_explanation': explanation,
+                        'n_vals': len(vals), 'faithful': ok, 'bad': bad[:5],
+                        'values': value_details})
         if verbose:
             status = '✅' if not bad else '⚠️'
             print(f'{status} [{drug:<12} {w:>3}kg] {ok}/{len(vals)} sadık  '
@@ -3208,7 +3313,25 @@ def run_faithfulness_test(verbose=True):
     print('SAYISAL SADAKAT SONUCU')
     print(f'{"="*70}')
     print(f'Toplam değer: {total_vals} | Sadık: {faithful_vals} | Oran: {rate:.0%}')
-    return {'total': total_vals, 'faithful': faithful_vals, 'rate': rate, 'details': details}
+    categories = {'exact_match': 0, 'tolerance_match': 0,
+                  'fixed_mg_per_kg_rule_match': 0, 'unmatched': 0}
+    multi_category_values = 0
+    for case in details:
+        for value in case.get('values', []):
+            categories[value['primary_category']] += 1
+            if value['category_match_count'] > 1:
+                multi_category_values += 1
+    failed_cases = len(FAITHFULNESS_CASES) - completed_cases
+    return {'total': total_vals, 'faithful': faithful_vals, 'rate': rate,
+            'planned_cases': len(FAITHFULNESS_CASES), 'completed_cases': completed_cases,
+            'failed_cases': failed_cases, 'details': details,
+            'legacy_measurement': {'total': total_vals, 'faithful': faithful_vals, 'rate': rate},
+            'categorized_measurement': {'category_priority':
+                ['exact_match', 'tolerance_match', 'fixed_mg_per_kg_rule_match', 'unmatched'],
+                'primary_category_counts': categories,
+                'multiple_category_values': multi_category_values,
+                'unit_aware_accepted': sum(categories[k] for k in
+                    ('exact_match', 'tolerance_match', 'fixed_mg_per_kg_rule_match'))}}
 
 # (soru, beklenen makale dosya adının başı)
 RESEARCH_TEST_SET = [

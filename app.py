@@ -92,14 +92,17 @@ def kontrol():
     try:
         drug = str(data.get('drug') or '').strip().lower()
         weight_kg = float(data.get('weight_kg'))
-        age_months = int(data.get('age_months') or 0)
+        age_months = float(data.get('age_months'))
         single_mg = float(data.get('single_mg'))
-        doses_per_day = int(data.get('doses_per_day'))
+        doses_per_day = float(data.get('doses_per_day'))
+        if not age_months.is_integer() or not doses_per_day.is_integer():
+            raise ValueError
     except (TypeError, ValueError):
-        return hata('drug, weight_kg, single_mg, doses_per_day alanları zorunludur.')
+        return hata('İlaç, kilo, yaş (tam ay), tek doz ve günlük doz sayısı (tam sayı) zorunludur.')
     indication = str(data.get('indication') or '').strip().lower() or None
-    return jsonify(check_proposed_regimen(
-        drug, weight_kg, age_months, single_mg, doses_per_day, indication))
+    sonuc = check_proposed_regimen(
+        drug, weight_kg, int(age_months), single_mg, int(doses_per_day), indication)
+    return jsonify(sonuc), 400 if sonuc.get('error') else 200
 
 
 if __name__ == "__main__":

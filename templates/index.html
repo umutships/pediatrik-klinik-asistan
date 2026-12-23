@@ -214,18 +214,18 @@ document.getElementById('rk_btn').addEventListener('click', async () => {
       body: JSON.stringify({
         drug: document.getElementById('rk_drug').value,
         weight_kg: parseFloat(document.getElementById('rk_kg').value),
-        age_months: parseInt(document.getElementById('rk_ay').value || '0', 10),
+        age_months: parseFloat(document.getElementById('rk_ay').value),
         single_mg: parseFloat(document.getElementById('rk_mg').value),
-        doses_per_day: parseInt(document.getElementById('rk_kac').value, 10),
+        doses_per_day: parseFloat(document.getElementById('rk_kac').value),
         indication: document.getElementById('rk_end').value || null
       })
     });
     const j = await r.json();
     if (j.error) { out.textContent = '⚠️ ' + j.error; return; }   // ← boş alan / 400 deseni
     if (j.ok) {
-      out.textContent = '✅ Uygun: önerilen doz sınırlar içinde. Günlük toplam: ' + j.daily_mg + ' mg';
+      out.textContent = '✅ Sınır aşımı bulunmadı (düşük doz denetlenmez). Günlük toplam: ' + j.daily_mg + ' mg';
     } else {
-      out.textContent = '⚠️ Aşım var:\n' + j.flags.map(f => '• [' + f.source + '] ' + f.message).join('\n');
+      out.textContent = '⚠️ Uyarı:\n' + j.flags.map(f => '• [' + f.source + '] ' + f.message).join('\n');
     }
   } catch (e) {
     out.textContent = 'Hata: ' + e;
