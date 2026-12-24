@@ -48,3 +48,6 @@ pediatrik_rag/**/*.pkl
 pediatrik_rag/**/*.pickle
 pediatrik_rag/**/*.pt
 pediatrik_rag/**/*.bin
+
+# Final rapor repoda durmaz (lokal teslim dosyasi)
+*.docx
