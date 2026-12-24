@@ -1,6 +1,6 @@
 {
   "run_type": "live_test",
-  "generated_at_utc": "2026-12-22T21:48:52.974589+00:00",
+  "generated_at_utc": "2026-12-23T06:06:36.954556+00:00",
   "external_exposure": {
     "teacher": {
       "n": 6,
@@ -28,7 +28,7 @@
     }
   },
   "research_index": {
-    "n_chunks": 1827,
+    "n_chunks": 1824,
     "hit_at_k": 1.0,
     "rows": [
       {
@@ -69,7 +69,7 @@
     "passed": true,
     "tests_run": 11,
     "failures": null,
-    "output": "======================================================================\nETİKETLİ TEST SETİ SONUÇLARI\n======================================================================\nTürkçe: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\nİngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.014s\n\nOK"
+    "output": "======================================================================\nET�KETL� TEST SET� SONU�LARI\n======================================================================\nT�rk�e: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\n�ngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.010s\n\nOK"
   },
   "dose": {
     "total": 19,
@@ -686,10 +686,10 @@
       },
       "truncation": {
         "max_seq_length": 128,
-        "n_chunks": 3130,
+        "n_chunks": 3128,
         "over_limit": 0,
         "over_limit_rate": 0.0,
-        "mean_tokens": 98.0,
+        "mean_tokens": 97.95843989769821,
         "max_tokens": 113
       }
     },
@@ -852,9 +852,9 @@
           "keys": [
             "01_ibuprofen_children_evidence_review.pdf|1",
             "01_ibuprofen_children_evidence_review.pdf|14",
-            "01_pediatric_pain_paracetamol.pdf|16",
             "01_pediatric_pain_paracetamol.pdf|5",
-            "02_paracetamol_pediatric_review.pdf|19"
+            "02_paracetamol_pediatric_review.pdf|19",
+            "02_pediatric_pain_ibuprofen.pdf|5"
           ],
           "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
         },
@@ -865,9 +865,9 @@
           "keys": [
             "01_ibuprofen_children_evidence_review.pdf|1",
             "01_ibuprofen_children_evidence_review.pdf|3",
-            "01_pediatric_pain_paracetamol.pdf|16",
             "01_pediatric_pain_paracetamol.pdf|5",
-            "02_paracetamol_pediatric_review.pdf|19"
+            "02_paracetamol_pediatric_review.pdf|19",
+            "02_pediatric_pain_ibuprofen.pdf|5"
           ],
           "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
         },
@@ -1002,7 +1002,7 @@
         "hit_at_k": true,
         "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC4676765",
-        "top1_score": 0.8720146417617798
+        "top1_score": 0.872014582157135
       },
       {
         "question": "Parasetamol günlük maksimum doz nedir?",
@@ -1020,7 +1020,7 @@
         "hit_at_k": true,
         "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC4676765",
-        "top1_score": 0.6931847333908081
+        "top1_score": 0.6931846737861633
       },
       {
         "question": "İbuprofen pediatrik dozu mg/kg?",
@@ -1029,7 +1029,7 @@
         "hit_at_k": true,
         "mrr": 0.25,
         "top1_pmcid": "PMC10378137",
-        "top1_score": 0.7579699754714966
+        "top1_score": 0.7579700946807861
       },
       {
         "question": "İbuprofen kaç saatte bir verilir?",
@@ -1038,7 +1038,7 @@
         "hit_at_k": true,
         "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC5529476",
-        "top1_score": 0.689887523651123
+        "top1_score": 0.6898874640464783
       },
       {
         "question": "İbuprofen yan etkileri nelerdir?",
@@ -1047,7 +1047,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC5529476",
-        "top1_score": 0.769426167011261
+        "top1_score": 0.7694260478019714
       },
       {
         "question": "İbuprofen dehidratasyonda kontrendike mi?",
@@ -1056,7 +1056,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC5529476",
-        "top1_score": 0.709786057472229
+        "top1_score": 0.7097861766815186
       },
       {
         "question": "Amoksisilin pnömoni dozu nedir?",
@@ -1065,7 +1065,7 @@
         "hit_at_k": true,
         "mrr": 0.16666666666666666,
         "top1_pmcid": "PMC3410229",
-        "top1_score": 0.5165275931358337
+        "top1_score": 0.516527533531189
       },
       {
         "question": "Amoksisilin otitis media dozu?",
@@ -1074,7 +1074,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC3410229",
-        "top1_score": 0.6236886978149414
+        "top1_score": 0.623688817024231
       },
       {
         "question": "Amoksisilin günde kaç kez verilir?",
@@ -1083,7 +1083,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC10950989",
-        "top1_score": 0.6852381825447083
+        "top1_score": 0.6852381229400635
       },
       {
         "question": "What is the pediatric paracetamol dose mg/kg?",
@@ -1092,7 +1092,7 @@
         "hit_at_k": true,
         "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC4676765",
-        "top1_score": 0.8695573806762695
+        "top1_score": 0.86955726146698
       },
       {
         "question": "Paracetamol maximum daily dose children?",
@@ -1101,7 +1101,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC4676765",
-        "top1_score": 0.86700439453125
+        "top1_score": 0.8670045137405396
       },
       {
         "question": "Ibuprofen pediatric dosing mg/kg?",
@@ -1110,7 +1110,7 @@
         "hit_at_k": true,
         "mrr": 0.5,
         "top1_pmcid": "PMC10378137",
-        "top1_score": 0.7834206819534302
+        "top1_score": 0.7834206223487854
       },
       {
         "question": "Ibuprofen dosing interval children?",
@@ -1119,7 +1119,7 @@
         "hit_at_k": true,
         "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC5529476",
-        "top1_score": 0.7647184133529663
+        "top1_score": 0.7647182941436768
       },
       {
         "question": "Ibuprofen adverse effects pediatric?",
@@ -1128,7 +1128,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC5529476",
-        "top1_score": 0.8058140277862549
+        "top1_score": 0.8058139085769653
       },
       {
         "question": "Amoxicillin CAP dose children?",
@@ -1137,7 +1137,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC10950989",
-        "top1_score": 0.7707226276397705
+        "top1_score": 0.7707228064537048
       },
       {
         "question": "Amoxicillin AOM dosing?",
@@ -1146,7 +1146,7 @@
         "hit_at_k": true,
         "mrr": 1.0,
         "top1_pmcid": "PMC3410229",
-        "top1_score": 0.7354151606559753
+        "top1_score": 0.7354151010513306
       },
       {
         "question": "Amoxicillin twice daily dosing?",
@@ -1155,7 +1155,7 @@
         "hit_at_k": true,
         "mrr": 0.3333333333333333,
         "top1_pmcid": "PMC3410229",
-        "top1_score": 0.7731797695159912
+        "top1_score": 0.7731798887252808
       },
       {
         "question": "RAG hallucination risk healthcare?",
@@ -1173,7 +1173,7 @@
         "hit_at_k": null,
         "mrr": 0.0,
         "top1_pmcid": "PMC3410229",
-        "top1_score": 0.5951820015907288
+        "top1_score": 0.5951820611953735
       }
     ],
     "tr_hit": 1.0,
@@ -1190,8 +1190,8 @@
         "drug": "paracetamol",
         "w": 10,
         "age": 12,
-        "n_vals": 5,
-        "faithful": 5,
+        "n_vals": 3,
+        "faithful": 3,
         "bad": []
       },
       {
@@ -1206,8 +1206,8 @@
         "drug": "paracetamol",
         "w": 20,
         "age": 60,
-        "n_vals": 6,
-        "faithful": 6,
+        "n_vals": 3,
+        "faithful": 3,
         "bad": []
       },
       {
@@ -1222,15 +1222,17 @@
         "drug": "paracetamol",
         "w": 30,
         "age": 108,
-        "n_vals": 3,
-        "faithful": 3,
+        "n_vals": 5,
+        "faithful": 5,
         "bad": []
       },
       {
         "drug": "paracetamol",
         "w": 40,
         "age": 120,
-        "error": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This mo"
+        "n_vals": 3,
+        "faithful": 3,
+        "bad": []
       },
       {
         "drug": "paracetamol",
@@ -1300,16 +1302,16 @@
         "drug": "amoxicillin",
         "w": 12,
         "age": 36,
-        "n_vals": 4,
-        "faithful": 4,
+        "n_vals": 6,
+        "faithful": 6,
         "bad": []
       },
       {
         "drug": "amoxicillin",
         "w": 18,
         "age": 48,
-        "n_vals": 4,
-        "faithful": 4,
+        "n_vals": 0,
+        "faithful": 0,
         "bad": []
       },
       {
@@ -1324,8 +1326,8 @@
         "drug": "amoxicillin",
         "w": 50,
         "age": 180,
-        "n_vals": 2,
-        "faithful": 2,
+        "n_vals": 4,
+        "faithful": 4,
         "bad": []
       },
       {
@@ -1375,6 +1377,7 @@
         "error_category": null,
         "model_name": "gemini-3.5-flash-lite",
         "models_tried": [
+          "gemini-3.5-flash-lite",
           "gemini-3.5-flash-lite"
         ],
         "success": true
@@ -1519,6 +1522,7 @@
         "error_category": null,
         "model_name": "gemini-3.5-flash-lite",
         "models_tried": [
+          "gemini-3.5-flash-lite",
           "gemini-3.5-flash-lite"
         ],
         "success": true
@@ -1543,6 +1547,7 @@
         "error_category": null,
         "model_name": "gemini-3.5-flash-lite",
         "models_tried": [
+          "gemini-3.5-flash-lite",
           "gemini-3.5-flash-lite"
         ],
         "success": true
@@ -1565,13 +1570,9 @@
         "raw_intent": "research",
         "final_intent": "research",
         "error_category": null,
-        "model_name": "gemini-3.8-flash",
+        "model_name": "gemini-3.5-flash-lite",
         "models_tried": [
-          "gemini-3.5-flash-lite",
-          "gemini-3.5-flash-lite",
-          "gemini-3.5-flash-lite",
-          "gemini-2.5-flash",
-          "gemini-3.8-flash"
+          "gemini-3.5-flash-lite"
         ],
         "success": true
       }
@@ -1974,7 +1975,7 @@
   "evaluation_runs": {
     "offline_eval": {
       "run_type": "offline_eval",
-      "generated_at_utc": "2026-12-22T21:44:18.245970+00:00",
+      "generated_at_utc": "2026-12-23T05:55:41.820231+00:00",
       "external_exposure": {
         "teacher": {
           "n": 6,
@@ -2002,7 +2003,7 @@
         }
       },
       "research_index": {
-        "n_chunks": 1827,
+        "n_chunks": 1824,
         "hit_at_k": 1.0,
         "rows": [
           {
@@ -2043,7 +2044,7 @@
         "passed": true,
         "tests_run": 11,
         "failures": null,
-        "output": "======================================================================\nETİKETLİ TEST SETİ SONUÇLARI\n======================================================================\nTürkçe: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\nİngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.014s\n\nOK"
+        "output": "======================================================================\nET�KETL� TEST SET� SONU�LARI\n======================================================================\nT�rk�e: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\n�ngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.017s\n\nOK"
       },
       "dose": {
         "total": 19,
@@ -2660,10 +2661,10 @@
           },
           "truncation": {
             "max_seq_length": 128,
-            "n_chunks": 3130,
+            "n_chunks": 3128,
             "over_limit": 0,
             "over_limit_rate": 0.0,
-            "mean_tokens": 98.0,
+            "mean_tokens": 97.95843989769821,
             "max_tokens": 113
           }
         },
@@ -2826,9 +2827,9 @@
               "keys": [
                 "01_ibuprofen_children_evidence_review.pdf|1",
                 "01_ibuprofen_children_evidence_review.pdf|14",
-                "01_pediatric_pain_paracetamol.pdf|16",
                 "01_pediatric_pain_paracetamol.pdf|5",
-                "02_paracetamol_pediatric_review.pdf|19"
+                "02_paracetamol_pediatric_review.pdf|19",
+                "02_pediatric_pain_ibuprofen.pdf|5"
               ],
               "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
             },
@@ -2839,9 +2840,9 @@
               "keys": [
                 "01_ibuprofen_children_evidence_review.pdf|1",
                 "01_ibuprofen_children_evidence_review.pdf|3",
-                "01_pediatric_pain_paracetamol.pdf|16",
                 "01_pediatric_pain_paracetamol.pdf|5",
-                "02_paracetamol_pediatric_review.pdf|19"
+                "02_paracetamol_pediatric_review.pdf|19",
+                "02_pediatric_pain_ibuprofen.pdf|5"
               ],
               "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
             },
@@ -2976,7 +2977,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC4676765",
-            "top1_score": 0.8720146417617798
+            "top1_score": 0.872014582157135
           },
           {
             "question": "Parasetamol günlük maksimum doz nedir?",
@@ -2994,7 +2995,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC4676765",
-            "top1_score": 0.6931847333908081
+            "top1_score": 0.6931846737861633
           },
           {
             "question": "İbuprofen pediatrik dozu mg/kg?",
@@ -3003,7 +3004,7 @@
             "hit_at_k": true,
             "mrr": 0.25,
             "top1_pmcid": "PMC10378137",
-            "top1_score": 0.7579699754714966
+            "top1_score": 0.7579700946807861
           },
           {
             "question": "İbuprofen kaç saatte bir verilir?",
@@ -3012,7 +3013,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC5529476",
-            "top1_score": 0.689887523651123
+            "top1_score": 0.6898874640464783
           },
           {
             "question": "İbuprofen yan etkileri nelerdir?",
@@ -3021,7 +3022,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC5529476",
-            "top1_score": 0.769426167011261
+            "top1_score": 0.7694260478019714
           },
           {
             "question": "İbuprofen dehidratasyonda kontrendike mi?",
@@ -3030,7 +3031,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC5529476",
-            "top1_score": 0.709786057472229
+            "top1_score": 0.7097861766815186
           },
           {
             "question": "Amoksisilin pnömoni dozu nedir?",
@@ -3039,7 +3040,7 @@
             "hit_at_k": true,
             "mrr": 0.16666666666666666,
             "top1_pmcid": "PMC3410229",
-            "top1_score": 0.5165275931358337
+            "top1_score": 0.516527533531189
           },
           {
             "question": "Amoksisilin otitis media dozu?",
@@ -3048,7 +3049,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC3410229",
-            "top1_score": 0.6236886978149414
+            "top1_score": 0.623688817024231
           },
           {
             "question": "Amoksisilin günde kaç kez verilir?",
@@ -3057,7 +3058,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC10950989",
-            "top1_score": 0.6852381825447083
+            "top1_score": 0.6852381229400635
           },
           {
             "question": "What is the pediatric paracetamol dose mg/kg?",
@@ -3066,7 +3067,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC4676765",
-            "top1_score": 0.8695573806762695
+            "top1_score": 0.86955726146698
           },
           {
             "question": "Paracetamol maximum daily dose children?",
@@ -3075,7 +3076,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC4676765",
-            "top1_score": 0.86700439453125
+            "top1_score": 0.8670045137405396
           },
           {
             "question": "Ibuprofen pediatric dosing mg/kg?",
@@ -3084,7 +3085,7 @@
             "hit_at_k": true,
             "mrr": 0.5,
             "top1_pmcid": "PMC10378137",
-            "top1_score": 0.7834206819534302
+            "top1_score": 0.7834206223487854
           },
           {
             "question": "Ibuprofen dosing interval children?",
@@ -3093,7 +3094,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC5529476",
-            "top1_score": 0.7647184133529663
+            "top1_score": 0.7647182941436768
           },
           {
             "question": "Ibuprofen adverse effects pediatric?",
@@ -3102,7 +3103,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC5529476",
-            "top1_score": 0.8058140277862549
+            "top1_score": 0.8058139085769653
           },
           {
             "question": "Amoxicillin CAP dose children?",
@@ -3111,7 +3112,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC10950989",
-            "top1_score": 0.7707226276397705
+            "top1_score": 0.7707228064537048
           },
           {
             "question": "Amoxicillin AOM dosing?",
@@ -3120,7 +3121,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC3410229",
-            "top1_score": 0.7354151606559753
+            "top1_score": 0.7354151010513306
           },
           {
             "question": "Amoxicillin twice daily dosing?",
@@ -3129,7 +3130,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC3410229",
-            "top1_score": 0.7731797695159912
+            "top1_score": 0.7731798887252808
           },
           {
             "question": "RAG hallucination risk healthcare?",
@@ -3147,7 +3148,7 @@
             "hit_at_k": null,
             "mrr": 0.0,
             "top1_pmcid": "PMC3410229",
-            "top1_score": 0.5951820015907288
+            "top1_score": 0.5951820611953735
           }
         ],
         "tr_hit": 1.0,
@@ -3576,7 +3577,7 @@
     },
     "live_test": {
       "run_type": "live_test",
-      "generated_at_utc": "2026-12-22T21:48:52.974589+00:00",
+      "generated_at_utc": "2026-12-23T06:06:36.954556+00:00",
       "external_exposure": {
         "teacher": {
           "n": 6,
@@ -3604,7 +3605,7 @@
         }
       },
       "research_index": {
-        "n_chunks": 1827,
+        "n_chunks": 1824,
         "hit_at_k": 1.0,
         "rows": [
           {
@@ -3645,7 +3646,7 @@
         "passed": true,
         "tests_run": 11,
         "failures": null,
-        "output": "======================================================================\nETİKETLİ TEST SETİ SONUÇLARI\n======================================================================\nTürkçe: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\nİngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.014s\n\nOK"
+        "output": "======================================================================\nET�KETL� TEST SET� SONU�LARI\n======================================================================\nT�rk�e: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\n�ngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.010s\n\nOK"
       },
       "dose": {
         "total": 19,
@@ -4262,10 +4263,10 @@
           },
           "truncation": {
             "max_seq_length": 128,
-            "n_chunks": 3130,
+            "n_chunks": 3128,
             "over_limit": 0,
             "over_limit_rate": 0.0,
-            "mean_tokens": 98.0,
+            "mean_tokens": 97.95843989769821,
             "max_tokens": 113
           }
         },
@@ -4428,9 +4429,9 @@
               "keys": [
                 "01_ibuprofen_children_evidence_review.pdf|1",
                 "01_ibuprofen_children_evidence_review.pdf|14",
-                "01_pediatric_pain_paracetamol.pdf|16",
                 "01_pediatric_pain_paracetamol.pdf|5",
-                "02_paracetamol_pediatric_review.pdf|19"
+                "02_paracetamol_pediatric_review.pdf|19",
+                "02_pediatric_pain_ibuprofen.pdf|5"
               ],
               "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
             },
@@ -4441,9 +4442,9 @@
               "keys": [
                 "01_ibuprofen_children_evidence_review.pdf|1",
                 "01_ibuprofen_children_evidence_review.pdf|3",
-                "01_pediatric_pain_paracetamol.pdf|16",
                 "01_pediatric_pain_paracetamol.pdf|5",
-                "02_paracetamol_pediatric_review.pdf|19"
+                "02_paracetamol_pediatric_review.pdf|19",
+                "02_pediatric_pain_ibuprofen.pdf|5"
               ],
               "top1_key": "01_pediatric_pain_paracetamol.pdf|5"
             },
@@ -4578,7 +4579,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC4676765",
-            "top1_score": 0.8720146417617798
+            "top1_score": 0.872014582157135
           },
           {
             "question": "Parasetamol günlük maksimum doz nedir?",
@@ -4596,7 +4597,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC4676765",
-            "top1_score": 0.6931847333908081
+            "top1_score": 0.6931846737861633
           },
           {
             "question": "İbuprofen pediatrik dozu mg/kg?",
@@ -4605,7 +4606,7 @@
             "hit_at_k": true,
             "mrr": 0.25,
             "top1_pmcid": "PMC10378137",
-            "top1_score": 0.7579699754714966
+            "top1_score": 0.7579700946807861
           },
           {
             "question": "İbuprofen kaç saatte bir verilir?",
@@ -4614,7 +4615,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC5529476",
-            "top1_score": 0.689887523651123
+            "top1_score": 0.6898874640464783
           },
           {
             "question": "İbuprofen yan etkileri nelerdir?",
@@ -4623,7 +4624,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC5529476",
-            "top1_score": 0.769426167011261
+            "top1_score": 0.7694260478019714
           },
           {
             "question": "İbuprofen dehidratasyonda kontrendike mi?",
@@ -4632,7 +4633,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC5529476",
-            "top1_score": 0.709786057472229
+            "top1_score": 0.7097861766815186
           },
           {
             "question": "Amoksisilin pnömoni dozu nedir?",
@@ -4641,7 +4642,7 @@
             "hit_at_k": true,
             "mrr": 0.16666666666666666,
             "top1_pmcid": "PMC3410229",
-            "top1_score": 0.5165275931358337
+            "top1_score": 0.516527533531189
           },
           {
             "question": "Amoksisilin otitis media dozu?",
@@ -4650,7 +4651,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC3410229",
-            "top1_score": 0.6236886978149414
+            "top1_score": 0.623688817024231
           },
           {
             "question": "Amoksisilin günde kaç kez verilir?",
@@ -4659,7 +4660,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC10950989",
-            "top1_score": 0.6852381825447083
+            "top1_score": 0.6852381229400635
           },
           {
             "question": "What is the pediatric paracetamol dose mg/kg?",
@@ -4668,7 +4669,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC4676765",
-            "top1_score": 0.8695573806762695
+            "top1_score": 0.86955726146698
           },
           {
             "question": "Paracetamol maximum daily dose children?",
@@ -4677,7 +4678,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC4676765",
-            "top1_score": 0.86700439453125
+            "top1_score": 0.8670045137405396
           },
           {
             "question": "Ibuprofen pediatric dosing mg/kg?",
@@ -4686,7 +4687,7 @@
             "hit_at_k": true,
             "mrr": 0.5,
             "top1_pmcid": "PMC10378137",
-            "top1_score": 0.7834206819534302
+            "top1_score": 0.7834206223487854
           },
           {
             "question": "Ibuprofen dosing interval children?",
@@ -4695,7 +4696,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC5529476",
-            "top1_score": 0.7647184133529663
+            "top1_score": 0.7647182941436768
           },
           {
             "question": "Ibuprofen adverse effects pediatric?",
@@ -4704,7 +4705,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC5529476",
-            "top1_score": 0.8058140277862549
+            "top1_score": 0.8058139085769653
           },
           {
             "question": "Amoxicillin CAP dose children?",
@@ -4713,7 +4714,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC10950989",
-            "top1_score": 0.7707226276397705
+            "top1_score": 0.7707228064537048
           },
           {
             "question": "Amoxicillin AOM dosing?",
@@ -4722,7 +4723,7 @@
             "hit_at_k": true,
             "mrr": 1.0,
             "top1_pmcid": "PMC3410229",
-            "top1_score": 0.7354151606559753
+            "top1_score": 0.7354151010513306
           },
           {
             "question": "Amoxicillin twice daily dosing?",
@@ -4731,7 +4732,7 @@
             "hit_at_k": true,
             "mrr": 0.3333333333333333,
             "top1_pmcid": "PMC3410229",
-            "top1_score": 0.7731797695159912
+            "top1_score": 0.7731798887252808
           },
           {
             "question": "RAG hallucination risk healthcare?",
@@ -4749,7 +4750,7 @@
             "hit_at_k": null,
             "mrr": 0.0,
             "top1_pmcid": "PMC3410229",
-            "top1_score": 0.5951820015907288
+            "top1_score": 0.5951820611953735
           }
         ],
         "tr_hit": 1.0,
@@ -4766,8 +4767,8 @@
             "drug": "paracetamol",
             "w": 10,
             "age": 12,
-            "n_vals": 5,
-            "faithful": 5,
+            "n_vals": 3,
+            "faithful": 3,
             "bad": []
           },
           {
@@ -4782,8 +4783,8 @@
             "drug": "paracetamol",
             "w": 20,
             "age": 60,
-            "n_vals": 6,
-            "faithful": 6,
+            "n_vals": 3,
+            "faithful": 3,
             "bad": []
           },
           {
@@ -4798,15 +4799,17 @@
             "drug": "paracetamol",
             "w": 30,
             "age": 108,
-            "n_vals": 3,
-            "faithful": 3,
+            "n_vals": 5,
+            "faithful": 5,
             "bad": []
           },
           {
             "drug": "paracetamol",
             "w": 40,
             "age": 120,
-            "error": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This mo"
+            "n_vals": 3,
+            "faithful": 3,
+            "bad": []
           },
           {
             "drug": "paracetamol",
@@ -4876,16 +4879,16 @@
             "drug": "amoxicillin",
             "w": 12,
             "age": 36,
-            "n_vals": 4,
-            "faithful": 4,
+            "n_vals": 6,
+            "faithful": 6,
             "bad": []
           },
           {
             "drug": "amoxicillin",
             "w": 18,
             "age": 48,
-            "n_vals": 4,
-            "faithful": 4,
+            "n_vals": 0,
+            "faithful": 0,
             "bad": []
           },
           {
@@ -4900,8 +4903,8 @@
             "drug": "amoxicillin",
             "w": 50,
             "age": 180,
-            "n_vals": 2,
-            "faithful": 2,
+            "n_vals": 4,
+            "faithful": 4,
             "bad": []
           },
           {
@@ -4951,6 +4954,7 @@
             "error_category": null,
             "model_name": "gemini-3.5-flash-lite",
             "models_tried": [
+              "gemini-3.5-flash-lite",
               "gemini-3.5-flash-lite"
             ],
             "success": true
@@ -5095,6 +5099,7 @@
             "error_category": null,
             "model_name": "gemini-3.5-flash-lite",
             "models_tried": [
+              "gemini-3.5-flash-lite",
               "gemini-3.5-flash-lite"
             ],
             "success": true
@@ -5119,6 +5124,7 @@
             "error_category": null,
             "model_name": "gemini-3.5-flash-lite",
             "models_tried": [
+              "gemini-3.5-flash-lite",
               "gemini-3.5-flash-lite"
             ],
             "success": true
@@ -5141,13 +5147,9 @@
             "raw_intent": "research",
             "final_intent": "research",
             "error_category": null,
-            "model_name": "gemini-3.8-flash",
+            "model_name": "gemini-3.5-flash-lite",
             "models_tried": [
-              "gemini-3.5-flash-lite",
-              "gemini-3.5-flash-lite",
-              "gemini-3.5-flash-lite",
-              "gemini-2.5-flash",
-              "gemini-3.8-flash"
+              "gemini-3.5-flash-lite"
             ],
             "success": true
           }
