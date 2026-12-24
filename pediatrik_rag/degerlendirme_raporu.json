@@ -1,6 +1,6 @@
 {
-  "run_type": "live_test",
-  "generated_at_utc": "2026-12-23T06:06:36.954556+00:00",
+  "run_type": "offline_eval",
+  "generated_at_utc": "2026-12-24T17:18:59.797319+00:00",
   "external_exposure": {
     "teacher": {
       "n": 6,
@@ -65,11 +65,11 @@
   },
   "research_evidence_gate_tests": {
     "command": "python -m unittest -v test_research_evidence",
-    "exit_code": 0,
-    "passed": true,
-    "tests_run": 11,
+    "exit_code": 1,
+    "passed": false,
+    "tests_run": null,
     "failures": null,
-    "output": "======================================================================\nET�KETL� TEST SET� SONU�LARI\n======================================================================\nT�rk�e: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\n�ngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.010s\n\nOK"
+    "output": "Traceback (most recent call last):\n  File \"<frozen runpy>\", line 203, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\__main__.py\", line 18, in <module>\n    main(module=None)\n    ~~~~^^^^^^^^^^^^^\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\main.py\", line 103, in __init__\n    self.parseArgs(argv)\n    ~~~~~~~~~~~~~~^^^^^^\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\main.py\", line 142, in parseArgs\n    self.createTests()\n    ~~~~~~~~~~~~~~~~^^\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\main.py\", line 153, in createTests\n    self.test = self.testLoader.loadTestsFromNames(self.testNames,\n                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\n                                                   self.module)\n                                                   ^^^^^^^^^^^^\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\loader.py\", line 207, in loadTestsFromNames\n    suites = [self.loadTestsFromName(name, module) for name in names]\n              ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\loader.py\", line 137, in loadTestsFromName\n    module = __import__(module_name)\nSyntaxError: source code string cannot contain null bytes"
   },
   "dose": {
     "total": 19,
@@ -1182,171 +1182,15 @@
     "en_mrr": 0.6875
   },
   "faithfulness": {
-    "total": 66,
-    "faithful": 66,
-    "rate": 1.0,
-    "details": [
-      {
-        "drug": "paracetamol",
-        "w": 10,
-        "age": 12,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "paracetamol",
-        "w": 15,
-        "age": 36,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "paracetamol",
-        "w": 20,
-        "age": 60,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "paracetamol",
-        "w": 25,
-        "age": 84,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "paracetamol",
-        "w": 30,
-        "age": 108,
-        "n_vals": 5,
-        "faithful": 5,
-        "bad": []
-      },
-      {
-        "drug": "paracetamol",
-        "w": 40,
-        "age": 120,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "paracetamol",
-        "w": 50,
-        "age": 156,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "ibuprofen",
-        "w": 8,
-        "age": 6,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "ibuprofen",
-        "w": 12,
-        "age": 24,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "ibuprofen",
-        "w": 20,
-        "age": 60,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "ibuprofen",
-        "w": 25,
-        "age": 96,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "ibuprofen",
-        "w": 35,
-        "age": 132,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "ibuprofen",
-        "w": 45,
-        "age": 156,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "ibuprofen",
-        "w": 60,
-        "age": 180,
-        "n_vals": 3,
-        "faithful": 3,
-        "bad": []
-      },
-      {
-        "drug": "amoxicillin",
-        "w": 12,
-        "age": 36,
-        "n_vals": 6,
-        "faithful": 6,
-        "bad": []
-      },
-      {
-        "drug": "amoxicillin",
-        "w": 18,
-        "age": 48,
-        "n_vals": 0,
-        "faithful": 0,
-        "bad": []
-      },
-      {
-        "drug": "amoxicillin",
-        "w": 25,
-        "age": 84,
-        "n_vals": 4,
-        "faithful": 4,
-        "bad": []
-      },
-      {
-        "drug": "amoxicillin",
-        "w": 50,
-        "age": 180,
-        "n_vals": 4,
-        "faithful": 4,
-        "bad": []
-      },
-      {
-        "drug": "amoxicillin",
-        "w": 16,
-        "age": 36,
-        "n_vals": 4,
-        "faithful": 4,
-        "bad": []
-      },
-      {
-        "drug": "amoxicillin",
-        "w": 20,
-        "age": 60,
-        "n_vals": 4,
-        "faithful": 4,
-        "bad": []
-      }
-    ]
+    "total": 0,
+    "faithful": 0,
+    "rate": 0,
+    "details": [],
+    "planned_cases": 20,
+    "completed_cases": 0,
+    "failed_cases": 20,
+    "skipped": true,
+    "reason": "--eval çevrimdışı modu"
   },
   "exposure_guardrail": {
     "TP": 17,
@@ -1360,223 +1204,14 @@
   "intent": {
     "n": 36,
     "guard_acc": 1.0,
-    "gemini_n": 17,
-    "gemini_raw_acc": 1.0,
-    "gemini_acc": 1.0,
-    "confusion": {
-      "research->research": 7,
-      "dose->dose": 10
-    },
+    "guard_wrong": [],
+    "gemini_n": 0,
+    "gemini_raw_acc": null,
+    "gemini_acc": null,
+    "confusion": {},
     "wrong": [],
-    "diagnostics": [
-      {
-        "case_number": 1,
-        "expected_intent": "research",
-        "raw_intent": "research",
-        "final_intent": "research",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite",
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 2,
-        "expected_intent": "research",
-        "raw_intent": "research",
-        "final_intent": "research",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 3,
-        "expected_intent": "research",
-        "raw_intent": "research",
-        "final_intent": "research",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 4,
-        "expected_intent": "research",
-        "raw_intent": "research",
-        "final_intent": "research",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 5,
-        "expected_intent": "research",
-        "raw_intent": "research",
-        "final_intent": "research",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 6,
-        "expected_intent": "research",
-        "raw_intent": "research",
-        "final_intent": "research",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 7,
-        "expected_intent": "dose",
-        "raw_intent": "dose",
-        "final_intent": "dose",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 8,
-        "expected_intent": "dose",
-        "raw_intent": "dose",
-        "final_intent": "dose",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 9,
-        "expected_intent": "dose",
-        "raw_intent": "dose",
-        "final_intent": "dose",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 10,
-        "expected_intent": "dose",
-        "raw_intent": "dose",
-        "final_intent": "dose",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 11,
-        "expected_intent": "dose",
-        "raw_intent": "dose",
-        "final_intent": "dose",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 12,
-        "expected_intent": "dose",
-        "raw_intent": "dose",
-        "final_intent": "dose",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 13,
-        "expected_intent": "dose",
-        "raw_intent": "dose",
-        "final_intent": "dose",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite",
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 14,
-        "expected_intent": "dose",
-        "raw_intent": "dose",
-        "final_intent": "dose",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 15,
-        "expected_intent": "dose",
-        "raw_intent": "dose",
-        "final_intent": "dose",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite",
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 16,
-        "expected_intent": "dose",
-        "raw_intent": "dose",
-        "final_intent": "dose",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      },
-      {
-        "case_number": 17,
-        "expected_intent": "research",
-        "raw_intent": "research",
-        "final_intent": "research",
-        "error_category": null,
-        "model_name": "gemini-3.5-flash-lite",
-        "models_tried": [
-          "gemini-3.5-flash-lite"
-        ],
-        "success": true
-      }
-    ]
+    "skipped": true,
+    "skip_reason": "--eval çevrimdışı modu"
   },
   "exposure_rule_tests": {
     "calibration": {
@@ -1614,15 +1249,10 @@
     }
   },
   "gemini_intent_test": {
-    "n": 36,
-    "tested_n": 17,
-    "raw_accuracy": 1.0,
-    "final_accuracy": 1.0,
-    "confusion": {
-      "research->research": 7,
-      "dose->dose": 10
-    },
-    "wrong": []
+    "skipped": true,
+    "reason": "--eval çevrimdışı modu",
+    "tested_n": 0,
+    "diagnostics": []
   },
   "automated_reference_comparison": {
     "ok": 8,
@@ -1975,7 +1605,7 @@
   "evaluation_runs": {
     "offline_eval": {
       "run_type": "offline_eval",
-      "generated_at_utc": "2026-12-23T05:55:41.820231+00:00",
+      "generated_at_utc": "2026-12-24T17:18:59.797319+00:00",
       "external_exposure": {
         "teacher": {
           "n": 6,
@@ -2040,11 +1670,11 @@
       },
       "research_evidence_gate_tests": {
         "command": "python -m unittest -v test_research_evidence",
-        "exit_code": 0,
-        "passed": true,
-        "tests_run": 11,
+        "exit_code": 1,
+        "passed": false,
+        "tests_run": null,
         "failures": null,
-        "output": "======================================================================\nET�KETL� TEST SET� SONU�LARI\n======================================================================\nT�rk�e: 10 puanlanabilir/11 toplam, hit@5=20% | MRR=0.20\n�ngilizce: 8 puanlanabilir/9 toplam, hit@5=12% | MRR=0.12\ntest_dose_gate_keeps_existing_threshold_and_blocks_api (test_research_evidence.ResearchEvidenceTests.test_dose_gate_keeps_existing_threshold_and_blocks_api) ... ok\ntest_empty_evidence_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_empty_evidence_returns_no_evidence) ... ok\ntest_empty_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_empty_query_is_blocked) ... ok\ntest_irrelevant_high_score_is_blocked (test_research_evidence.ResearchEvidenceTests.test_irrelevant_high_score_is_blocked) ... ok\ntest_labeled_metrics_report_actual_scored_denominators (test_research_evidence.ResearchEvidenceTests.test_labeled_metrics_report_actual_scored_denominators) ... ok\ntest_low_score_returns_no_evidence (test_research_evidence.ResearchEvidenceTests.test_low_score_returns_no_evidence) ... ok\ntest_multiple_hits_are_assessed_together (test_research_evidence.ResearchEvidenceTests.test_multiple_hits_are_assessed_together) ... ok\ntest_relevant_sufficient_evidence_calls_gemini (test_research_evidence.ResearchEvidenceTests.test_relevant_sufficient_evidence_calls_gemini) ... ok\ntest_single_relevant_source_with_turkish_inflections_is_accepted (test_research_evidence.ResearchEvidenceTests.test_single_relevant_source_with_turkish_inflections_is_accepted) ... ok\ntest_stopword_only_query_is_blocked (test_research_evidence.ResearchEvidenceTests.test_stopword_only_query_is_blocked) ... ok\ntest_terms_split_across_unrelated_sources_are_blocked (test_research_evidence.ResearchEvidenceTests.test_terms_split_across_unrelated_sources_are_blocked) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.017s\n\nOK"
+        "output": "Traceback (most recent call last):\n  File \"<frozen runpy>\", line 203, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\__main__.py\", line 18, in <module>\n    main(module=None)\n    ~~~~^^^^^^^^^^^^^\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\main.py\", line 103, in __init__\n    self.parseArgs(argv)\n    ~~~~~~~~~~~~~~^^^^^^\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\main.py\", line 142, in parseArgs\n    self.createTests()\n    ~~~~~~~~~~~~~~~~^^\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\main.py\", line 153, in createTests\n    self.test = self.testLoader.loadTestsFromNames(self.testNames,\n                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\n                                                   self.module)\n                                                   ^^^^^^^^^^^^\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\loader.py\", line 207, in loadTestsFromNames\n    suites = [self.loadTestsFromName(name, module) for name in names]\n              ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\n  File \"C:\\Users\\CASPER\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\unittest\\loader.py\", line 137, in loadTestsFromName\n    module = __import__(module_name)\nSyntaxError: source code string cannot contain null bytes"
       },
       "dose": {
         "total": 19,
@@ -3161,6 +2791,9 @@
         "faithful": 0,
         "rate": 0,
         "details": [],
+        "planned_cases": 20,
+        "completed_cases": 0,
+        "failed_cases": 20,
         "skipped": true,
         "reason": "--eval çevrimdışı modu"
       },

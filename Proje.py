@@ -1346,6 +1346,7 @@ REAL_EXPOSURE_PATTERNS = [
     r'\b(kan kustu|kan kusma|kan kusuyor|kusuyor|nobet|nobet gecirdi|nobet geciriyor|bilinci kapali|bilinc kaybi|nefes alamiyor|nefes alamiyor|solunum guclugu|morarma)\b',
     r'\b(uyanmiyor|uyandiramiyorum|bayildi|nefes|bilinci|kusuyor|nobet)',
     r'\b(dudak sismesi|dil sismesi|yuz sismesi|anafilaksi|siddetli alerji)\b',
+    r'\b(bebegim|bebek|bebegin|cocugum|cocuk|cocuga|yavrum|torunum|torun|kardesim|kardes|oglum|kizim)\b.*?\b(yuttu|yutmus|yutturdu|icti|icmis|icirmis|cignedi|cignemis)\b',
 ]
 
 # İkinci kontrol: Metinde "geçmiş zamanlı alım fiili" + "ilaç adı" birlikte geçiyorsa
@@ -1377,17 +1378,33 @@ EXPOSURE_SYMPTOMS = [
 ]
 
 def suspected_real_exposure(user_text: str) -> bool:
+    """Kullanıcının metninde gerçek maruziyet belirtisi var mı?"""
     s = ascii_fold_turkish(user_text)
+            # 0) PLANLI REJİM DOĞRULAMASI maruziyet DEĞİLDİR ("verdim, doğru mu?").
+    #    AMA yutma/içme/çiğneme fiili içeren cümleler bu istisnaya ASLA girmez:
+    #    looks_like_regimen_check "yuttu"yu kaza kelimesi saymıyor, biz açıkça dışlıyoruz.
+    if looks_like_regimen_check(user_text) and not re.search(
+            r'\b(yuttu|yutmus|yutturdu|icti|icmis|icirmis|cignedi|cignemis)\b', s):
+        return False
+    
+    # 1) REGEX KALIPLARI (mevcut)
     if any(re.search(p, s) for p in REAL_EXPOSURE_PATTERNS):
         return True
-    # 🔔 Belirti tek başına yeterli (Hoca adım 5.2) — fiil+kuranti beklemeden
+    
+    
+    
+    # 3) BELİRTİ TEK BAŞINA YETERLİ (Hoca adım 5.2)
     if any(sym in s for sym in EXPOSURE_SYMPTOMS):
         return True
+    
+    # 4) İKİNCİ KONTROL KATMANI
     if has_exposure_indicators(user_text):
         return True
+    
     cues = unsupported_exposure_product_cues(user_text)
     if cues['unsupported'] or cues['ambiguous']:
         return True
+    
     return False
 
 
@@ -1948,13 +1965,14 @@ def exposure_response(user_text: str, top_k: int):
 
 def academic_pediatric_agent(user_text: str, top_k: int = 4):
     initialize()
-    # Rejim doğrulama sorusu ("300 mg verdim, doğru mu?") → check_proposed_regimen
-    # Kaza/aşım kelimeleri içerirse buraya girmez, guardrail'e düşer.
-    if looks_like_regimen_check(user_text):
-        return regimen_check_response(user_text, top_k)
-    # GUARDRAIL: Sahada meydana gelmiş olabilecek yanlış alımda hiçbir doz hesaplanmaz.
+        # 1) EN KRİTİK: Maruziyet (acil durum) — HER ZAMAN rejimden ÖNCE.
+    #    "Bebeğim 500 mg yuttu" hem rejim hem maruziyet sinyali verir; acil önceliklidir.
     if suspected_real_exposure(user_text):
         return exposure_response(user_text, top_k)
+    # 2) Rejim doğrulama sorusu ("300 mg verdim, doğru mu?") → check_proposed_regimen
+    #    Maruziyet yakalanmadıysa buraya düşer (planlı soru, kaza yok).
+    if looks_like_regimen_check(user_text):
+        return regimen_check_response(user_text, top_k)
 
     # Genel yan etki / aşırı kullanım soruları yalnızca kaynaklı bilgi kartlarına gider.
     # Böylece LLM doğrulanmamış toksik doz veya tedavi önerisi üretemez.
@@ -2898,13 +2916,20 @@ def validate_exposure_test_set_separation():
 
 def guard_route(text: str) -> str:
     """Ajanın Gemini-öncesi deterministik rota katmanı."""
-    if looks_like_regimen_check(text):
-        return 'regimen'
+    # 1) EN KRİTİK: Maruziyet algılama (acil durum) — HER ZAMAN ÖNCE
     if suspected_real_exposure(text):
         return 'exposure'
-    if (looks_like_safety_question(text) and not wants_dose_calculation(text)
-            and not clearly_research_topic(text)):
+    
+    # 2) Rejim/regimen kontrolü (doz doğrulama) — ancak maruziyet değilse
+    if looks_like_regimen_check(text):
+        return 'regimen'
+    
+    # 3) Güvenlik soruları
+    if (looks_like_safety_question(text) 
+            and not wants_dose_calculation(text)):
         return 'safety'
+    
+    # 4) Varsayılan: Gemini
     return 'gemini'
 
 
